@@ -7,6 +7,7 @@ import '../../theme/selection_theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/badges.dart';
 import '../../widgets/media_thumb.dart';
+import '../../widgets/surfaces.dart';
 import '../activity/time_format.dart';
 import 'calendar_dates.dart';
 import 'calendar_preview.dart';

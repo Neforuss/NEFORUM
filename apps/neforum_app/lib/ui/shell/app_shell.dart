@@ -255,6 +255,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               ],
             ),
           );
+          if (!mounted) return;
           if (result == null) {
             unawaited(ref.read(incomingShareProvider.notifier).discard(share));
             ref.read(incomingShareProvider.notifier).removeFirst();
