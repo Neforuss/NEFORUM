@@ -68,6 +68,7 @@ const server = http.createServer((req, res) => {
   }
   if (!authed) return send(401, { error: 'Pair again' });
   if (url.pathname === '/v1/job') {
+    state.route = url.searchParams.get('route');
     state.pages.push(url.searchParams.get('page'));
     return state.job && url.searchParams.get('host') === 'www.youtube.com' ? send(200, job()) : send(204);
   }
@@ -182,10 +183,14 @@ test('the page id goes with the job request and the report; a report NEFORUM did
   const bg = loadBackground();
   assert.equal((await bg.send({ type: 'pair', code: '123456' })).ok, true);
 
+  const route = 'j_' + 'a'.repeat(32);
+  await new Promise((done) => bg.listeners.message({ type: 'job', host: 'www.youtube.com' }, { url: 'https://www.youtube.com/#neforum=' + route }, done));
+  assert.equal(state.route, route);
   state.pages.length = 0;
   let r = await bg.send({ type: 'job', host: 'www.youtube.com', page: '0123456789abcdef01234567' });
   assert.equal(r.value.job.id, 'j_1');
   await bg.send({ type: 'job', host: 'www.youtube.com' });
+  assert.equal(state.route, null);
   assert.deepEqual(state.pages, ['0123456789abcdef01234567', null], 'sent only when the page has one');
   r = await bg.send({ type: 'result', jobId: 'j_1', result: { status: 'filled', text: true, media: 0, message: '', automatic: 'countdown', page: '0123456789abcdef01234567' } });
   assert.equal(r.ok, true);

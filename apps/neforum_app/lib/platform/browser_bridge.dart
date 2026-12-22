@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:neforum_core/neforum_core.dart' show ArtworkDetails, HandoffSnippet, MediaAttachment, PostPoll, PostVariant, SecretStore;
@@ -6,6 +7,19 @@ import 'package:path/path.dart' as p;
 
 import 'browser_bridge_web.dart' if (dart.library.io) 'browser_bridge_io.dart' as impl;
 import 'env.dart';
+import 'storage.dart';
+
+Uri profileLaunchUrl(Uri url, BrowserJob job) => url.replace(fragment: [if (url.fragment.isNotEmpty) url.fragment, 'neforum=${job.id}'].join('&'));
+
+String routeKey(String accountId) => 'route-${base64Url.encode(utf8.encode(accountId))}.json';
+
+Future<Map<String, String>> loadRoute(AppStorage store, String accountId) async {
+  try {
+    return Map<String, String>.from(await store.readJson(routeKey(accountId)) ?? {});
+  } on Object {
+    return {};
+  }
+}
 
 /// Secret-store key holding the paired browsers (label, token, dates) as JSON.
 const String kBrowserSecretsKey = 'neforum.browser';
@@ -552,6 +566,9 @@ bool extensionFillsPage(Uri url, {String? platformId}) {
 class BrowserLauncher {
   const BrowserLauncher();
 
+  Future<Map<String, String>> profiles(String id) => impl.browserProfiles(id);
+  Future<bool> openProfile(String id, Uri url, String profile) => impl.openInBrowser(id, url, profile: profile);
+
   /// The installed browsers, by name. Looked up once, then cached; [refresh]
   /// looks again.
   Future<List<InstalledBrowser>> list({bool refresh = false}) => impl.installedBrowsers(refresh: refresh);
@@ -584,7 +601,8 @@ abstract class BrowserBridge {
   static Future<List<InstalledBrowser>> installedBrowsers({bool refresh = false}) => launcher.list(refresh: refresh);
 
   /// Opens [url] in the installed browser [id]. False when it would not start.
-  static Future<bool> openInBrowser(String id, Uri url) => launcher.open(id, url);
+  static Future<bool> openInBrowser(String id, Uri url, {String? profile}) => profile == null ? launcher.open(id, url) : launcher.openProfile(id, url, profile);
+  static Future<Map<String, String>> profiles(String id) => launcher.profiles(id);
 
   /// The program [browser] opens in: the one chosen in Settings, else a
   /// guess from its label among [installed].
@@ -683,6 +701,7 @@ abstract class BrowserBridge {
     bool quickPost = false,
     bool autoPost = false,
     BrowserJobDetails details = const BrowserJobDetails(),
+    bool scoped = false,
     String? target,
   });
 

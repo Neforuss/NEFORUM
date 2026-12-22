@@ -142,9 +142,10 @@ const handlers = {
   },
 
   /** The job for [host]; [page] is the asking page's id (see PROTOCOL.md: only one page posts an automatic job). */
-  async job({ host, page }) {
+  async job({ host, page }, sender) {
     if (!(await getToken())) return { job: null, reason: 'not-paired' };
-    const r = await call(`/v1/job?host=${encodeURIComponent(host)}${page ? `&page=${encodeURIComponent(page)}` : ''}`);
+    const route = /[#&]neforum=(j_[a-f0-9]{32})$/.exec(sender?.url ?? '')?.[1];
+    const r = await call(`/v1/job?host=${encodeURIComponent(host)}${route ? `&route=${route}` : ''}${page ? `&page=${encodeURIComponent(page)}` : ''}`);
     if (r.status === 204) return { job: null };
     if (!r.ok) throw new BridgeError('job-failed', `NEFORUM answered HTTP ${r.status}.`);
     return { job: await r.json() };

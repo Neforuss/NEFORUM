@@ -38,6 +38,14 @@ class MediaLibrary {
   static const audioExtensions = ['mp3', 'm4a', 'wav', 'flac', 'aif', 'aiff', 'aifc', 'ogg', 'oga', 'opus'];
 
   Future<MediaAttachment> importXFile(XFile file) async {
+    // A browser drag may carry the picture itself instead of a file.
+    if (file.path.startsWith('data:image/')) {
+      final data = UriData.parse(file.path);
+      final bytes = data.contentAsBytes();
+      final type = lookupMimeType('', headerBytes: bytes.take(64).toList());
+      if (type == null || !type.startsWith('image/')) throw UnsupportedMediaException('Image', type);
+      return importBytes(bytes, fileName: '', mimeHint: type);
+    }
     final bytes = await file.readAsBytes();
     return importBytes(bytes, fileName: file.name, mimeHint: file.mimeType);
   }

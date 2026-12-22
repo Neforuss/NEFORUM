@@ -798,6 +798,14 @@ void main() {
       expect(plan.instructions, contains('Choose the community'));
     });
 
+    test('known profile opens its media composer unless overridden', () {
+      final account = _apiAccount(config: const {'username': 'alice'});
+      final plan = adapter.buildHandoff(_variant(media: [fakeImage()]), account: account)!;
+      expect(plan.webIntent!.path, '/user/alice/submit');
+      expect(plan.composerUrl!.path, plan.webIntent!.path);
+      expect(adapter.buildHandoff(_variant(extra: {'subreddit': 'cats'}), account: account)!.webIntent!.path, '/r/cats/submit');
+    });
+
     test('media goes through the share sheet', () {
       final plan = adapter.buildHandoff(_variant(media: [fakeImage()], extra: {'subreddit': 'pics'}))!;
       expect(plan.preferred, HandoffMethod.shareSheet);
