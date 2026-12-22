@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -279,6 +280,7 @@ class _HostEditorState extends ConsumerState<_HostEditor> {
             ),
           for (final f in chosen.fields) ...[
             TextField(
+  contextMenuBuilder: nfEditMenu,
               controller: _c[f.key],
               obscureText: f.secret && !_revealed.contains(f.key),
               autocorrect: false,

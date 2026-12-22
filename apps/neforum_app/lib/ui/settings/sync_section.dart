@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -643,6 +644,7 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
     Widget field(String key, String label, {String? hint, bool secret = false, bool optional = false}) => Padding(
           padding: const EdgeInsets.only(bottom: Space.sm),
           child: TextField(
+            contextMenuBuilder: nfEditMenu,
             controller: _c(key),
             enabled: !_busy,
             obscureText: secret,
@@ -736,6 +738,7 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
       Text('Sync passphrase', style: context.text.titleSmall),
       const SizedBox(height: Space.xs),
       TextField(
+  contextMenuBuilder: nfEditMenu,
         controller: _passphrase,
         enabled: !_busy,
         obscureText: _hidden,

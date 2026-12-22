@@ -15,7 +15,7 @@ String _clipboard = '';
 /// How long the phone takes to say whether there is text.
 Duration _answerAfter = Duration.zero;
 
-Future<void> _pump(WidgetTester tester, {EditableTextContextMenuBuilder? menu, bool readOnly = false, bool system = true}) async {
+Future<void> _pump(WidgetTester tester, {EditableTextContextMenuBuilder? menu, bool readOnly = false, bool obscureText = false, bool system = true}) async {
   tester.platformDispatcher.supportsShowingSystemContextMenu = system;
   addTearDown(tester.platformDispatcher.resetSupportsShowingSystemContextMenu);
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -34,8 +34,8 @@ Future<void> _pump(WidgetTester tester, {EditableTextContextMenuBuilder? menu, b
   });
   addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
   final field = menu == null
-      ? TextField(autofocus: true, readOnly: readOnly)
-      : TextField(autofocus: true, readOnly: readOnly, contextMenuBuilder: menu);
+      ? TextField(autofocus: true, readOnly: readOnly, obscureText: obscureText)
+      : TextField(autofocus: true, readOnly: readOnly, obscureText: obscureText, contextMenuBuilder: menu);
   await tester.pumpWidget(MaterialApp(
     // Above the Navigator, so the menu's overlay sees it too.
     builder: (context, child) => MediaQuery(
@@ -91,6 +91,15 @@ void main() {
       expect(menu.where((i) => i == 'paste'), hasLength(1));
     }
   }, variant: ios);
+
+  testWidgets('obscured fields offer Paste with a photo-only clipboard and hide Copy and Cut', (tester) async {
+    await _pump(tester, menu: nfEditMenu, obscureText: true, system: false);
+    await tester.longPress(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(find.text('Paste'), findsOneWidget);
+    expect(find.text('Copy'), findsNothing);
+    expect(find.text('Cut'), findsNothing);
+  }, variant: phones);
 
   testWidgets('a copied photo still leaves Paste and Paste photo, next to each other', (tester) async {
     await _pump(tester, menu: nfEditMenuWithPhoto(() {}));

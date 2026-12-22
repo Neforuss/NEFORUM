@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -269,6 +270,7 @@ class _ExportBackupDialogState extends ConsumerState<ExportBackupDialog> {
               )
             else
               TextField(
+  contextMenuBuilder: nfEditMenu,
                 controller: _custom,
                 obscureText: _hidden,
                 enabled: !_busy,
@@ -412,6 +414,7 @@ class _BackupPassphraseDialogState extends State<BackupPassphraseDialog> {
           width: 420,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
+  contextMenuBuilder: nfEditMenu,
               controller: _field,
               autofocus: true,
               obscureText: true,

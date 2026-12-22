@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,6 +138,7 @@ class _EmojiPanelState extends ConsumerState<EmojiPanel> {
         child: Row(children: [
           Expanded(
             child: TextField(
+              contextMenuBuilder: nfEditMenu,
               key: const Key('emoji-search'),
               controller: _search,
               onChanged: (_) => setState(() {}),

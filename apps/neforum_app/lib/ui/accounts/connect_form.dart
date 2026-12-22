@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -340,6 +341,7 @@ class _ConnectFormState extends ConsumerState<ConnectForm> {
       default:
         final obscure = (f.kind == FieldKind.password || f.secret) && !_revealed.contains(f.key);
         input = TextFormField(
+          contextMenuBuilder: nfEditMenu,
           controller: _text[f.key],
           obscureText: obscure && f.kind != FieldKind.multiline,
           minLines: f.kind == FieldKind.multiline ? 3 : 1,

@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
@@ -289,6 +290,7 @@ class _FontPickerSheetState extends ConsumerState<FontPickerSheet> {
         child: Row(children: [
           Expanded(
             child: TextField(
+              contextMenuBuilder: nfEditMenu,
               key: const Key('font-search'),
               controller: _search,
               autofocus: Env.isDesktop,

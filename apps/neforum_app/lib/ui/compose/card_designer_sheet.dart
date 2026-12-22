@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -1032,6 +1033,7 @@ class _BlockWordsFieldState extends State<_BlockWordsField> {
             onChanged: widget.onChanged,
             isDefault: true,
             child: TextField(
+              contextMenuBuilder: nfEditMenu,
               key: widget.fieldKey,
               controller: _words,
               minLines: 1,
@@ -1069,6 +1071,7 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: const Text('Save as preset'),
         content: TextField(
+          contextMenuBuilder: nfEditMenu,
           key: const Key('card-preset-name'),
           controller: _name,
           autofocus: true,

@@ -24,8 +24,12 @@ bool get _phone => defaultTargetPlatform == TargetPlatform.iOS || defaultTargetP
 
 Widget _menu(BuildContext context, EditableTextState state, VoidCallback? onPastePhoto) {
   final canPaste = _phone && !kIsWeb && !state.widget.readOnly;
+  final obscure = state.widget.obscureText;
   if (SystemContextMenu.isSupportedByField(state)) {
     final items = SystemContextMenu.getDefaultItems(state);
+    if (obscure) {
+      items.removeWhere((i) => i is IOSSystemContextMenuItemCopy || i is IOSSystemContextMenuItemCut);
+    }
     if (canPaste) {
       var at = items.indexWhere((i) => i is IOSSystemContextMenuItemPaste);
       if (at < 0) {
@@ -39,6 +43,9 @@ Widget _menu(BuildContext context, EditableTextState state, VoidCallback? onPast
     return SystemContextMenu.editableText(editableTextState: state, items: items);
   }
   final items = [...state.contextMenuButtonItems];
+  if (obscure) {
+    items.removeWhere((i) => i.type == ContextMenuButtonType.copy || i.type == ContextMenuButtonType.cut);
+  }
   if (canPaste) {
     var at = items.indexWhere((i) => i.type == ContextMenuButtonType.paste);
     if (at < 0) {

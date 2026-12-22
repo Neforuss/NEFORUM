@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -131,6 +132,7 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
         builder: (context) => AlertDialog(
           title: const Text('Subreddit'),
           content: TextField(
+            contextMenuBuilder: nfEditMenu,
             autofocus: true,
             decoration: const InputDecoration(hintText: 'r/name'),
             onChanged: (v) => input = v,

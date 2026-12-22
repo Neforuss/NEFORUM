@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -142,6 +143,7 @@ class _PlatformPickerState extends ConsumerState<PlatformPicker> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TextField(
+  contextMenuBuilder: nfEditMenu,
         controller: _search,
         autofocus: !context.isCompact,
         onChanged: (_) => setState(() {}),

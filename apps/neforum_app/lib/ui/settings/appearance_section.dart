@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -428,6 +429,7 @@ class _ColorChoiceDialogState extends State<ColorChoiceDialog> {
     final preview = widget.preview;
     final details = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       TextField(
+  contextMenuBuilder: nfEditMenu,
         controller: _hex,
         decoration: InputDecoration(labelText: 'Hex color', hintText: '#7D00FF', errorText: _error),
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[#0-9a-fA-F]')), LengthLimitingTextInputFormatter(7)],
