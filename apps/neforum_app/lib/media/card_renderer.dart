@@ -14,6 +14,7 @@ import 'caption_fonts.dart';
 import 'card_design.dart';
 import 'card_templates.dart' show cardShapeOf, cardTemplateById, kCardTemplatePictureAreas;
 import 'emoji_text.dart';
+import 'outlined_text.dart';
 import 'photo_composite.dart';
 import 'photo_pixels.dart';
 import 'render_parameters.dart' show stableHash;
@@ -499,7 +500,7 @@ class CardDesignPainter extends CustomPainter {
     final emphasis = b.role == CardBlockRole.postText && hasEmphasis(words);
     TextStyle Function(EmphasisRun run)? emphasisOf(TextStyle base) => emphasis ? (run) => TextCardPainter.emphasised(base, run) : null;
     AlignedText make(double fs, int? lines) {
-      final style = _style(b, fs, u);
+      final style = fillStyle(_style(b, fs, u), width: b.outlineWidth);
       return AlignedText(
         words,
         style: style,
@@ -530,25 +531,18 @@ class CardDesignPainter extends CustomPainter {
       text.dispose();
       text = make(fs, lines);
     }
-    AlignedText? outline;
-    if (b.outlineWidth > 0) {
-      final stroke = _style(b, fs, u).copyWith(
-        foreground: Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = b.outlineWidth * 2 * u
-          ..strokeJoin = StrokeJoin.round
-          ..color = Color(b.outlineColor),
-        color: null,
-      );
-      outline = AlignedText(
-        words,
-        style: stroke,
-        alignment: b.alignment,
-        direction: rtl ? TextDirection.rtl : TextDirection.ltr,
-        maxLines: lines,
-        emphasis: emphasisOf(stroke),
-      )..layout(width, fill: true);
-    }
+    final outline = layoutOutline(
+      words,
+      style: _style(b, fs, u),
+      width: b.outlineWidth * u,
+      color: Color(b.outlineColor),
+      alignment: b.alignment,
+      direction: rtl ? TextDirection.rtl : TextDirection.ltr,
+      maxWidth: width,
+      maxLines: lines,
+      fill: true,
+      emphasis: emphasisOf,
+    );
     return _LaidText(b, text, outline, width, fs);
   }
 

@@ -71,6 +71,10 @@ class CaptionStyle {
     this.lineSpacing = 1.22,
     this.padding = 30,
     this.customFont, // 1.3: cards
+    this.bar = false,
+    this.position,
+    this.outlineWidth = 0,
+    this.outlineColor = 0xFF000000,
   });
 
   /// Reads the JSON of [toJson]; anything missing or out of range takes the
@@ -98,12 +102,17 @@ class CaptionStyle {
       lineSpacing: number('lineSpacing', minLineSpacing, maxLineSpacing) ?? 1.22,
       padding: number('padding', 0, maxPadding) ?? 30,
       customFont: CaptionFont.tryParse(j['customFont']), // 1.3: cards
+      bar: j['bar'] == true,
+      position: number('position', 0, 1),
+      outlineWidth: number('outlineWidth', 0, maxOutlineWidth) ?? 0,
+      outlineColor: j['outlineColor'] is int ? j['outlineColor'] as int : 0xFF000000,
     );
   }
 
   static const double minTextScale = 0.5, maxTextScale = 2.5;
   static const double minLineSpacing = 0.9, maxLineSpacing = 2.2;
   static const double maxPadding = 96;
+  static const double minOutlineWidth = 1, maxOutlineWidth = 16;
 
   /// Words written on the photo instead of the caption; null = the caption.
   final String? text;
@@ -139,6 +148,19 @@ class CaptionStyle {
   /// [font] once it is loaded ([registeredCaptionFontAlias]). Where it is
   /// missing, [font] is drawn. Null: [font].
   final CaptionFont? customFont;
+
+  /// 1.5: a see-through black bar from edge to edge of the photo behind the
+  /// words, which are centred on it, instead of [background].
+  final bool bar;
+
+  /// 1.5: where the middle of the words is, 0 (the photo's top) to 1 (its
+  /// bottom), when they were moved by hand; null: at [placement]. A share of
+  /// the height, so it is the same place in every shape a network asks for.
+  final double? position;
+
+  /// 1.5: the outline around the letters, in pixels at 1080 wide; 0 for none.
+  final double outlineWidth;
+  final int outlineColor;
 
   /// Sets the words at a fixed size, never shrinking them to fit.
   bool get fixedSize => textScale != null;
@@ -180,11 +202,13 @@ class CaptionStyle {
             color: color,
           );
     final darkWords = color.computeLuminance() < 0.4;
+    // An outline covers what is close to the letters: the shadow reaches past it.
+    final blur = (10 + outlineWidth * 1.5) * unit;
     return base.copyWith(
       fontWeight: bold ? FontWeight.w800 : null,
       fontVariations: bold && alias == null && resolved.variations.isNotEmpty ? const [FontVariation('wght', 800)] : null,
       shadows: shadow
-          ? [Shadow(color: darkWords ? const Color(0xB3FFFFFF) : const Color(0xB3000000), blurRadius: 10 * unit, offset: Offset(0, 2 * unit))]
+          ? [Shadow(color: darkWords ? const Color(0xB3FFFFFF) : const Color(0xB3000000), blurRadius: blur, offset: Offset(0, 2 * unit))]
           : null,
     );
   }
@@ -207,6 +231,11 @@ class CaptionStyle {
     double? padding,
     CaptionFont? customFont, // 1.3: cards
     bool clearCustomFont = false,
+    bool? bar,
+    double? position,
+    bool clearPosition = false,
+    double? outlineWidth,
+    int? outlineColor,
   }) =>
       CaptionStyle(
         text: clearText ? null : (text ?? this.text),
@@ -223,6 +252,10 @@ class CaptionStyle {
         lineSpacing: lineSpacing ?? this.lineSpacing,
         padding: padding ?? this.padding,
         customFont: clearCustomFont ? null : (customFont ?? this.customFont), // 1.3: cards
+        bar: bar ?? this.bar,
+        position: clearPosition ? null : (position ?? this.position),
+        outlineWidth: outlineWidth ?? this.outlineWidth,
+        outlineColor: outlineColor ?? this.outlineColor,
       );
 
   /// Every field, so a recorded rendering never depends on later defaults.
@@ -242,6 +275,12 @@ class CaptionStyle {
         'padding': padding,
         // 1.3: cards. Only when set, so styles without one read as before.
         if (customFont != null) 'customFont': customFont!.toJson(),
+        // 1.5. Only when set too: the copies made before are found again by
+        // these very values.
+        if (bar) 'bar': true,
+        if (position != null) 'position': position,
+        if (outlineWidth > 0) 'outlineWidth': outlineWidth,
+        if (outlineColor != 0xFF000000) 'outlineColor': outlineColor,
       };
 
   @override
@@ -260,9 +299,13 @@ class CaptionStyle {
       other.shadow == shadow &&
       other.lineSpacing == lineSpacing &&
       other.padding == padding &&
-      other.customFont == customFont; // 1.3: cards
+      other.customFont == customFont && // 1.3: cards
+      other.bar == bar &&
+      other.position == position &&
+      other.outlineWidth == outlineWidth &&
+      other.outlineColor == outlineColor;
 
   @override
   int get hashCode => Object.hash(text, placement, textScale, textColor, background, backgroundColor, opacity, alignment, font, bold, shadow,
-      lineSpacing, padding, customFont); // 1.3: cards
+      lineSpacing, padding, customFont, bar, position, outlineWidth, outlineColor);
 }
