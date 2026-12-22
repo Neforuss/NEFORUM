@@ -7,6 +7,7 @@ import '../../theme/selection_theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/badges.dart';
 import '../../widgets/media_thumb.dart';
+import '../../widgets/surfaces.dart';
 import '../activity/time_format.dart';
 import 'calendar_dates.dart';
 import 'calendar_preview.dart';
@@ -26,8 +27,10 @@ class CalendarMonth extends StatelessWidget {
     final cells = monthCells(month, first);
     final today = dayOf(DateTime.now());
     final nf = context.nf;
-    return Column(
-      children: [
+    // On a card, so it reads over a background picture.
+    return NfCard(
+      padding: const EdgeInsets.all(Space.sm),
+      child: Column(children: [
         Row(
           children: [
             Expanded(
@@ -77,7 +80,7 @@ class CalendarMonth extends StatelessWidget {
               ),
           ],
         ),
-      ],
+      ]),
     );
   }
 }
@@ -96,7 +99,7 @@ class _CalendarDay extends StatelessWidget {
     final fg = selected
         ? nf.onSelectedFill
         : date.isBefore(today)
-        ? nf.textFaint
+        ? nf.textMuted
         : date == today
         ? nf.accent
         : nf.text;
@@ -132,7 +135,7 @@ class _CalendarDay extends StatelessWidget {
                   Text(
                     '${entries.length}',
                     textAlign: TextAlign.center,
-                    style: context.text.labelSmall?.copyWith(color: selected ? fg : nf.accent),
+                    style: context.text.labelSmall?.copyWith(color: selected || date.isBefore(today) ? fg : nf.accent),
                   )
                 else if (!compact) ...[
                   for (final entry in entries.take(2)) _MonthPost(entry),

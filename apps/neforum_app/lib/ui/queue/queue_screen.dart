@@ -124,7 +124,13 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
       month: _month,
       selected: selected,
       days: days,
-      onMonth: _select,
+      // Another month shows its days; only Today also picks one.
+      onMonth: (date) => date == today
+          ? _select(date)
+          : setState(() {
+              _month = date;
+              _selectedDay = _highlight = null;
+            }),
       onSelect: (day) {
         if (day.isAfter(today) && !days.containsKey(day)) {
           _startDay(day);
@@ -144,6 +150,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                 _selectedDay = null;
                 _highlight = null;
               }),
+              style: TextButton.styleFrom(foregroundColor: nf.text),
               icon: const Icon(Icons.list),
               label: const Text('All scheduled'),
             ),

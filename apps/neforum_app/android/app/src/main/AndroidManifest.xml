@@ -36,7 +36,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Receive files and words shared from another app. -->
+        </activity>
+
+        <!-- Photos, videos and words shared from another app
+             (ShareInActivity.kt). Not on MainActivity: a share starts in the
+             other app's task, where singleTop would open a second NEFORUM next
+             to the running one, both writing the same posts. -->
+        <activity
+            android:name=".ShareInActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>

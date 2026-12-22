@@ -61,31 +61,31 @@ abstract final class IncomingShareChannel {
     if (!supported || _listening) return;
     _listening = true;
     channel.setMethodCallHandler((call) async {
-      if (call.method == 'incoming' && call.arguments is Map) {
-        final map = Map<Object?, Object?>.from(call.arguments as Map);
-        _incoming.add(IncomingShare.fromMap(map));
-        final shareId = map['shareId'];
-        if (shareId is String) {
-          channel.invokeMethod<void>('acknowledge', shareId);
-        }
+      if (call.method == 'available') {
+        (await takePending()).forEach(_incoming.add);
       }
     });
   }
 
-  static Future<IncomingShare?> takePending() async {
-    if (!supported) return null;
+  /// The shares waiting on the Android side. Each is handed over once.
+  static Future<List<IncomingShare>> takePending() async {
+    if (!supported) return const [];
     start();
+    final shares = <IncomingShare>[];
     try {
-      final map = await channel.invokeMapMethod<Object?, Object?>(
-        'takePending',
-      );
-      return map == null ? null : IncomingShare.fromMap(map);
+      while (true) {
+        final map = await channel.invokeMapMethod<Object?, Object?>(
+          'takePending',
+        );
+        if (map == null) break;
+        shares.add(IncomingShare.fromMap(map));
+      }
     } on MissingPluginException {
-      return null;
+      // No Android side (tests).
     } on PlatformException catch (e) {
       debugPrint('Could not read an incoming share: ${e.message}');
-      return null;
     }
+    return shares;
   }
 
   @visibleForTesting
