@@ -13,11 +13,14 @@ import 'package:neforum_app/platform/storage.dart';
 import 'package:neforum_app/state/composer.dart';
 import 'package:neforum_app/state/providers.dart';
 import 'package:neforum_app/state/services.dart';
+import 'package:neforum_app/ui/compose/preview_card.dart';
 import 'package:neforum_app/ui/compose/rich_text.dart';
+import 'package:neforum_app/ui/queue/calendar_month.dart';
 import 'package:neforum_app/ui/queue/queue_screen.dart';
 import 'package:neforum_app/ui/root.dart';
 import 'package:neforum_app/ui/router.dart';
 import 'package:neforum_app/widgets/post_card.dart';
+import 'package:neforum_core/neforum_core.dart' show Post, PostStatus;
 
 class _MemoryStorage implements AppStorage {
   final Map<String, Object> _json = {};
@@ -91,7 +94,7 @@ Future<void> _tapPostInQueue(WidgetTester tester, ProviderContainer c, String po
   final card = find.descendant(of: find.byType(QueueScreen), matching: find.byWidgetPredicate((w) => w is PostCard && w.post.id == postId));
   await tester.ensureVisible(card);
   await tester.pump();
-  (tester.widget<PostCard>(card).onTap!)();
+  tester.widget<PostCard>(card).actions.firstWhere((action) => action.label == 'Edit').onSelected();
   await _settle(tester);
 }
 
@@ -111,6 +114,107 @@ Future<void> _loadFonts() async {
 
 void main() {
   setUpAll(_loadFonts);
+
+  for (final width in [360.0, 800.0, 1440.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('calendar preview keeps draft at $width $brightness', variant: _desktop, (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final c = await _start(tester);
+        await _type(tester, 'Keep these words');
+        final draft = c.read(composerProvider);
+        tester.view.physicalSize = Size(width, 900);
+        c.read(routerProvider).go('/queue');
+        await _settle(tester);
+        expect(find.byTooltip('Next month'), findsOneWidget);
+        final card = find.byWidgetPredicate((w) => w is PostCard && w.post.id == _postId);
+        await tester.ensureVisible(card);
+        await tester.pump();
+        tester.widget<PostCard>(card).onTap!();
+        await _settle(tester);
+        expect(find.text('Post previews'), findsOneWidget);
+        await tester.pump();
+        expect(find.byType(SavedPreviewCard), findsWidgets);
+        expect(find.byType(BottomSheet), width == 360 ? findsOneWidget : findsNothing);
+        expect(find.byTooltip('Customize for Mastodon'), findsNothing);
+        expect(c.read(composerProvider), same(draft));
+      });
+    }
+  }
+
+  testWidgets('busy days expand into the agenda and keep Reschedule', variant: _desktop, (tester) async {
+    final c = await _start(tester);
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month + 2, 15, 10);
+    for (var i = 0; i < 5; i++) {
+      await c.read(servicesProvider).posts.upsert(Post(
+        id: 'busy-$i', text: 'Busy day $i', createdAt: now, updatedAt: now,
+        scheduledAt: day.add(Duration(hours: i)), status: PostStatus.scheduled,
+      ));
+    }
+    c.read(routerProvider).go('/queue');
+    await _settle(tester);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Next month'));
+      await _settle(tester);
+    }
+    final month = find.byType(CalendarMonth);
+    expect(find.descendant(of: month, matching: find.textContaining('Busy day')), findsNWidgets(2));
+    final more = find.descendant(of: month, matching: find.text('+3'));
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await _settle(tester);
+    final cards = find.byWidgetPredicate((w) => w is PostCard && w.post.id.startsWith('busy-'));
+    expect(cards, findsNWidgets(5));
+    expect(tester.widget<PostCard>(cards.first).actions.map((a) => a.label), contains('Reschedule'));
+    tester.view.physicalSize = const Size(360, 900);
+    await _settle(tester);
+    expect(find.descendant(of: month, matching: find.textContaining('Busy day')), findsNothing);
+    expect(cards, findsNWidgets(5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('calendar link selects the saved day and clears its highlight', variant: _desktop, (tester) async {
+    final c = await _start(tester);
+    final router = c.read(routerProvider);
+    router.go('/queue');
+    await _settle(tester);
+    final at = c.read(postByIdProvider(_postId))!.scheduledAt!;
+    router.go(Uri(path: '/queue', queryParameters: {'day': at.toUtc().toIso8601String(), 'post': _postId}).toString());
+    await _settle(tester);
+    expect(tester.widget<CalendarMonth>(find.byType(CalendarMonth)).selected, DateUtils.dateOnly(at.toLocal()));
+    final highlighted = find.byWidgetPredicate((w) => w is AnimatedContainer && w.key is GlobalKey);
+    expect(highlighted, findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(highlighted, findsNothing);
+    await tester.tap(find.text('Today'));
+    await _settle(tester);
+    expect(tester.widget<CalendarMonth>(find.byType(CalendarMonth)).selected, DateUtils.dateOnly(DateTime.now()));
+  });
+
+  testWidgets('a future day saves the draft before starting another post', variant: _desktop, (tester) async {
+    final c = await _start(tester);
+    // Keep this save in the widget clock, without native image rendering.
+    c.read(settingsProvider.notifier).update((settings) => settings.copyWith(textCards: false));
+    await _type(tester, 'Keep my calendar draft');
+    c.read(routerProvider).go('/queue');
+    await _settle(tester);
+    final date = DateTime(DateTime.now().year + 1, 2, 10);
+    final calendar = tester.widget<CalendarMonth>(find.byType(CalendarMonth));
+    calendar.onSelect(date);
+    await _settle(tester);
+    await tester.tap(find.text('Cancel'));
+    await _settle(tester);
+    expect(c.read(composerProvider).text, 'Keep my calendar draft');
+    calendar.onSelect(date);
+    await _settle(tester);
+    await tester.tap(find.text('Save and start'));
+    await _settle(tester);
+    expect(c.read(draftPostsProvider).any((post) => post.text == 'Keep my calendar draft'), isTrue);
+    expect(c.read(composerProvider).text, isEmpty);
+    expect(c.read(composerProvider).scheduledAt, DateTime(date.year, 2, 10, 9));
+    expect(_location(c), '/compose');
+  });
 
   // Failed on 9f62fea: _loadedId was never cleared and a query change keeps
   // the same State, so the second open of the same post loaded nothing.
