@@ -17,6 +17,7 @@ import '../../platform/ui_bridge.dart';
 import '../../platform/update_check.dart';
 import '../../state/composer.dart';
 import '../../state/composer_draft.dart';
+import '../../state/incoming_share.dart';
 import '../../state/notification_state.dart';
 import '../../state/providers.dart';
 import '../../state/publish_run_keeper.dart';
@@ -55,6 +56,8 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   StreamSubscription<NotificationIntent>? _intentSub;
+  bool _incomingFirstStartSettled = false;
+  bool _incomingFlushing = false;
   late final AppLifecycleListener _publishWindow;
 
   /// Back from the OS's settings (or anywhere): what the OS says now.
@@ -74,6 +77,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     UiBridge.instance = _ShellUiBridge();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(schedulerProvider).start();
+      unawaited(ref.read(incomingShareProvider.notifier).takePending());
       _intentSub = NotificationService.instance.intents.listen(_onIntent);
       final launch = NotificationService.instance.launchIntent;
       if (launch != null) {
@@ -97,6 +101,10 @@ class _AppShellState extends ConsumerState<AppShell> {
           }
         }
         if (mounted) await _askFirstStartQuestions();
+        if (mounted) {
+          _incomingFirstStartSettled = true;
+          unawaited(_flushIncoming());
+        }
       }());
       updates.start();
     });
@@ -211,10 +219,63 @@ class _AppShellState extends ConsumerState<AppShell> {
     _go(AppSection.compose);
   }
 
+  Future<void> _flushIncoming() async {
+    if (!mounted || !_incomingFirstStartSettled || _incomingFlushing) return;
+    _incomingFlushing = true;
+    try {
+      final keeper = ref.read(composerDraftKeeperProvider);
+      if (keeper != null) await keeper.restoration;
+      if (!mounted) return;
+      while (mounted) {
+        final state = ref.read(incomingShareProvider);
+        if (state.queue.isEmpty) return;
+        final share = state.queue.first;
+        var choice = IncomingShareChoice.add;
+        if (!isComposerBlank(ref.read(composerProvider))) {
+          final result = await showDialog<IncomingShareChoice>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              content: const Text('What should happen to this share?'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(IncomingShareChoice.add),
+                  child: const Text('Add to this post'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(IncomingShareChoice.startNew),
+                  child: const Text('Start a new post'),
+                ),
+              ],
+            ),
+          );
+          if (result == null) {
+            ref.read(incomingShareProvider.notifier).removeFirst();
+            continue;
+          }
+          choice = result;
+        }
+        if (choice == IncomingShareChoice.startNew) {
+          await ref.read(postActionsProvider).saveDraft();
+          if (!mounted) return;
+        }
+        final skipped = await ref.read(incomingShareProvider.notifier).apply(share, choice);
+        if (!mounted) return;
+        ref.read(incomingShareProvider.notifier).removeFirst();
+        _go(AppSection.compose);
+        if (skipped.isNotEmpty) {
+          showToast(context, 'Skipped ${skipped.join(', ')}', icon: Icons.warning_amber_rounded);
+        }
+      }
+    } finally {
+      _incomingFlushing = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = context.width;
     final nf = context.nf;
+    ref.listen(incomingShareProvider, (_, _) => unawaited(_flushIncoming()));
     ref.listen(publishKeepAliveRefusedProvider, (_, _) => showToast(context, kPublishKeepAliveRefused, icon: Icons.info_outline_rounded));
     // Keeps the post being written across restarts.
     ref.watch(composerDraftKeeperProvider);

@@ -43,6 +43,7 @@ final composerDraftKeeperProvider = Provider<ComposerDraftKeeper?>((ref) {
       debugPrint('Could not restore the post being written: $e');
     } finally {
       keeper.restored = true;
+      if (!keeper._restored.isCompleted) keeper._restored.complete();
     }
   }();
   return keeper;
@@ -57,6 +58,10 @@ class ComposerDraftKeeper {
   Timer? _pending;
   ComposerState? _unsaved;
   Future<void> _lastWrite = Future<void>.value();
+  final Completer<void> _restored = Completer<void>();
+
+  /// Completes after the saved composer has been put back or confirmed absent.
+  Future<void> get restoration => _restored.future;
 
   /// False until the file was read at startup: nothing is written before
   /// that, so an empty composer never overwrites a post waiting to be put

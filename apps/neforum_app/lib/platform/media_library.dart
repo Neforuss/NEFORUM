@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../media/audio_probe.dart';
 import 'storage.dart';
+import 'media_files.dart';
 
 /// Raised when an imported file is not an image, video or sound file NEFORUM
 /// can post.
@@ -83,6 +84,43 @@ class MediaLibrary {
       fileName: fileName,
       audioCodec: sound?.codec,
       audioTags: tags,
+    );
+  }
+
+  /// Imports a file Android already copied into NEFORUM's private storage.
+  /// Images are read only for dimensions; videos are streamed into the media
+  /// folder and never loaded into memory.
+  Future<MediaAttachment> importNativePath(String path, {required String fileName, String? mimeHint}) async {
+    var mime = mimeHint ?? lookupMimeType(fileName);
+    if (mime == 'image/jpg') mime = 'image/jpeg';
+    if (mime == null || !(mime.startsWith('image/') || mime.startsWith('video/'))) {
+      throw UnsupportedMediaException(fileName, mime);
+    }
+    final id = _uuid.v7();
+    final ext = _extensionFor(fileName, mime);
+    final copied = await copyNativeMediaFile(path, _storage.dataDir, id, ext);
+    if (copied == null) throw UnsupportedMediaException(fileName, mime);
+    final sizeBytes = await mediaFileLength(copied);
+    int? width;
+    int? height;
+    if (mime.startsWith('image/') && sizeBytes > 0) {
+      try {
+        final bytes = await _storage.readMedia(copied);
+        final dims = await _imageSize(bytes);
+        width = dims?.$1;
+        height = dims?.$2;
+      } on Object {
+        // A missing or damaged picture still has a usable file attachment.
+      }
+    }
+    return MediaAttachment(
+      id: id,
+      path: copied,
+      mimeType: mime,
+      sizeBytes: sizeBytes,
+      width: width,
+      height: height,
+      fileName: fileName,
     );
   }
 
