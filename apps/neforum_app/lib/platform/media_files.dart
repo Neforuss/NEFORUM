@@ -16,7 +16,7 @@ void writeMediaFileSync(String path, List<int> bytes) => impl.writeMediaFileSync
 /// unfinished or over its limit).
 Future<void> deleteMediaFile(String path) => impl.deleteMediaFile(path);
 
-/// Copies [source] into the media folder by streaming, for files received
-/// from another Android app. Returns null on web or on a copy failure.
+/// Moves [source] into the media folder, for files received from another
+/// Android app. Returns null on web or when it could not be moved.
 Future<String?> copyNativeMediaFile(String source, String? dataDir, String id, String extension) =>
     impl.copyNativeMediaFile(source, dataDir, id, extension);

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart';
 
 import '../platform/incoming_share.dart';
+import '../platform/media_files.dart';
 import 'composer.dart';
 import 'providers.dart';
 
@@ -36,8 +37,7 @@ class IncomingShareNotifier extends Notifier<IncomingShareState> {
   }
 
   Future<void> takePending() async {
-    final pending = await IncomingShareChannel.takePending();
-    if (pending != null) enqueue(pending);
+    (await IncomingShareChannel.takePending()).forEach(enqueue);
   }
 
   Future<({List<MediaAttachment> added, List<String> skipped})> importFiles(
@@ -57,9 +57,17 @@ class IncomingShareNotifier extends Notifier<IncomingShareState> {
         );
       } on Object {
         skipped.add(file.fileName);
+        await deleteMediaFile(file.path);
       }
     }
     return (added: added, skipped: skipped);
+  }
+
+  /// Deletes the files of a share the person turned down.
+  Future<void> discard(IncomingShare share) async {
+    for (final file in share.files) {
+      await deleteMediaFile(file.path);
+    }
   }
 
   Future<List<String>> apply(
@@ -68,14 +76,15 @@ class IncomingShareNotifier extends Notifier<IncomingShareState> {
   ) async {
     final composer = ref.read(composerProvider.notifier);
     if (choice == IncomingShareChoice.startNew) {
-      composer.reset(keepTargets: false);
+      composer.reset();
     }
     final imported = await importFiles(share);
     if (imported.added.isNotEmpty) composer.addMedia(imported.added);
     final text = share.text?.trim();
     if (text != null && text.isNotEmpty) {
       final uri = Uri.tryParse(text);
-      if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+      // Words that merely start with a link stay words.
+      if (uri != null && !text.contains(RegExp(r'\s')) && (uri.scheme == 'http' || uri.scheme == 'https')) {
         if ((ref.read(composerProvider).link ?? '').isEmpty) {
           composer.setLink(text);
         }

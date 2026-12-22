@@ -30,14 +30,12 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         takeOpenPost(intent)
-        IncomingShareChannel(applicationContext).handle(intent, io, Handler(Looper.getMainLooper()))
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         takeOpenPost(intent)
-        IncomingShareChannel(applicationContext).handle(intent, io, Handler(Looper.getMainLooper()))
     }
 
     /** A tap on the run's notification. Once: a recreated Activity keeps its intent. */
@@ -93,7 +91,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result -> handleSyncFolder(call, result) }
         // Hand-offs: sharing straight into an app, and photos on the clipboard.
         ShareChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
-        IncomingShareChannel(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
+        IncomingShareChannel.register(flutterEngine.dartExecutor.binaryMessenger)
         ClipboardChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
         NotificationAccessChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
         // A kept engine has its compositor still, perhaps in the middle of an export.

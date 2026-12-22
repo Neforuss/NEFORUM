@@ -330,7 +330,11 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
     // Automatic posting opens the page by itself, once the sheet is up.
     _loading = _extensionFills && ref.read(settingsProvider).browserOpenInFirst;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_prepare());
+      if (!mounted) return;
+      unawaited(_prepare().onError((Object e, _) {
+        debugPrint('Could not look up the browser: $e');
+        if (mounted) setState(() => _loading = false);
+      }));
     });
   }
 

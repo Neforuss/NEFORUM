@@ -33,6 +33,7 @@ import '../accounts/sign_in_banner.dart';
 import '../../widgets/layout.dart';
 import '../compose/open_in_composer.dart';
 import '../handoff/handoff_sheet.dart';
+import '../queue/post_menu.dart';
 import '../root.dart';
 import '../router.dart';
 import '../settings/sync_section.dart';
@@ -231,32 +232,47 @@ class _AppShellState extends ConsumerState<AppShell> {
         if (state.queue.isEmpty) return;
         final share = state.queue.first;
         var choice = IncomingShareChoice.add;
-        if (!isComposerBlank(ref.read(composerProvider))) {
+        final writing = ref.read(composerProvider);
+        if (!isComposerBlank(writing)) {
+          // Saving an open scheduled post as a draft would take it off the
+          // schedule, so it cannot make room for a new post.
+          final editing = writing.editingPostId;
+          final canStartNew = editing == null || ref.read(postByIdProvider(editing))?.status == PostStatus.draft;
           final result = await showDialog<IncomingShareChoice>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              content: const Text('What should happen to this share?'),
+              content: Text(canStartNew ? 'What should happen to this share?' : 'You are editing another post. Add this to it?'),
               actions: [
+                if (!canStartNew) TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(IncomingShareChoice.add),
                   child: const Text('Add to this post'),
                 ),
-                FilledButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(IncomingShareChoice.startNew),
-                  child: const Text('Start a new post'),
-                ),
+                if (canStartNew)
+                  FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(IncomingShareChoice.startNew),
+                    child: const Text('Start a new post'),
+                  ),
               ],
             ),
           );
           if (result == null) {
+            unawaited(ref.read(incomingShareProvider.notifier).discard(share));
             ref.read(incomingShareProvider.notifier).removeFirst();
             continue;
           }
           choice = result;
         }
         if (choice == IncomingShareChoice.startNew) {
-          await ref.read(postActionsProvider).saveDraft();
+          Post? saved;
+          try {
+            saved = await guardHeldCopies(context, ref.read(postActionsProvider).saveDraft);
+          } on Object catch (e) {
+            debugPrint('Could not save the draft before a share: $e');
+            if (mounted) showToast(context, 'Could not save your draft', icon: Icons.warning_amber_rounded);
+          }
           if (!mounted) return;
+          if (saved == null) continue; // Ask again; nothing was replaced.
         }
         final skipped = await ref.read(incomingShareProvider.notifier).apply(share, choice);
         if (!mounted) return;
