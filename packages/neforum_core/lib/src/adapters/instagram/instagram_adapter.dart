@@ -746,7 +746,8 @@ class _HostedFiles {
     } on OperationCancelledException {
       rethrow;
     } on Object catch (e) {
-      ctx.log.warn('The fallback media host could not store ${m.fileName ?? 'the file'}', e);
+      // The type only: an address in the text may carry a token.
+      ctx.log.warn('The fallback media host could not store ${m.fileName ?? 'the file'}: ${e.runtimeType}');
       return false;
     }
   }
