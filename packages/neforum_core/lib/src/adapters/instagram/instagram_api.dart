@@ -353,6 +353,17 @@ PublishError containerStatusError(String? status) {
       PublishError.platform(msg, raw: status);
 }
 
+/// Whether [error] says Instagram could not download the file in time
+/// (2207003) or at all (2207052).
+bool instagramCouldNotDownload(PublishError error) => _downloadSubcodes.hasMatch(error.raw ?? '');
+final _downloadSubcodes = RegExp(r'\b(2207003|2207052)\b');
+
+/// Whether a new container for the same file may work: the download failed,
+/// or Instagram failed to build the media (2207032, 2207053: "create it
+/// again").
+bool instagramContainerWorthRetrying(PublishError error) =>
+    instagramCouldNotDownload(error) || RegExp(r'\b(2207032|2207053)\b').hasMatch(error.raw ?? '');
+
 /// Subcodes from the Instagram error-codes reference (read 2026-10-07).
 PublishError? _subcodeError(int sub, String msg, String? raw, int? status) {
   switch (sub) {

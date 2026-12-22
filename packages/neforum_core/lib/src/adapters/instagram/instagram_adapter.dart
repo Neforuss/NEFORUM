@@ -68,6 +68,9 @@ class InstagramAdapter extends PlatformAdapter {
   static const Duration refreshEvery = Duration(days: 7);
   static const Duration longLivedLifetime = Duration(days: 60);
 
+  /// How long to wait before Instagram is asked for the same file again.
+  static const Duration containerRetryDelay = Duration(seconds: 15);
+
   final List<Duration> _pollSchedule;
   final Future<void> Function(Duration) _sleep;
 
@@ -414,19 +417,18 @@ class InstagramAdapter extends PlatformAdapter {
     final frames = placement.includesStory ? v.storyFrames : const <MediaAttachment>[];
     // Every file once, even when the story shows the feed post's own files.
     final files = <String, MediaAttachment>{for (final m in [...feed, ...frames]) m.id: m};
-    final hostedUrls = await _hostAll(files.values.toList(), host, ctx, hosted);
-    final urlOf = {for (final (i, id) in files.keys.indexed) id: hostedUrls[i]};
+    final urls = _HostedFiles(host, ctx, hosted);
+    await _hostAll(files.values.toList(), urls);
     final api = _api(ctx);
     final caption = v.text.trim();
 
     String? mediaId;
     String? link;
     if (placement.includesFeed) {
-      final urls = [for (final m in feed) urlOf[m.id]!];
       final String containerId;
       if (feed.length == 1) {
-        containerId = await _single(api, igUserId, token, _singleFields(v, urls.first, caption),
-            feed.first.isVideo ? 'your Reel' : 'your photo');
+        containerId = await _container(api, igUserId, token, feed.first, urls, (url) => _singleFields(v, url, caption),
+            label: feed.first.isVideo ? 'your Reel' : 'your photo');
       } else {
         containerId = await _carousel(api, igUserId, token, v, urls, caption, ctx);
       }
@@ -440,7 +442,8 @@ class InstagramAdapter extends PlatformAdapter {
       final m = frames[i];
       final label = frames.length == 1 ? 'your story' : 'story frame ${i + 1} of ${frames.length}';
       try {
-        final containerId = await _single(api, igUserId, token, {'media_type': 'STORIES', _urlField(m): urlOf[m.id]!}, label);
+        final containerId =
+            await _container(api, igUserId, token, m, urls, (url) => {'media_type': 'STORIES', _urlField(m): url}, label: label);
         storyIds.add(await api.publish(igUserId, token, containerId, label: 'Publishing $label to Instagram…'));
       } on Object catch (e) {
         final error = _errorOf(e);
@@ -521,28 +524,84 @@ class InstagramAdapter extends PlatformAdapter {
     };
   }
 
-  Future<String> _single(InstagramApi api, String igUserId, String token, Map<String, String> fields, String label) async {
+  /// A container for [m], ready to publish. When Instagram cannot download
+  /// the file ([instagramContainerWorthRetrying]) it is asked once more for
+  /// the same address after [containerRetryDelay], then for a copy on the
+  /// fallback media host, if there is one. A container is not a post: only
+  /// `media_publish` makes one, and that is never repeated.
+  Future<String> _container(
+      InstagramApi api, String igUserId, String token, MediaAttachment m, _HostedFiles files, Map<String, String> Function(String url) fields,
+      {required String label, String? context}) async {
+    final what = context ?? label;
+    Future<String> attempt() async {
+      final id = await api.createContainer(igUserId, token, fields(files.urlOf(m)), label: what);
+      await api.waitUntilFinished(id, token, label: what);
+      return id;
+    }
+
     api.ctx.serverWait('Sending $label to Instagram…');
-    final id = await api.createContainer(igUserId, token, fields, label: label);
-    await api.waitUntilFinished(id, token, label: label);
-    return id;
+    try {
+      return await attempt();
+    } on AdapterException catch (e) {
+      if (!instagramContainerWorthRetrying(e.error)) rethrow;
+      api.ctx.log.warn('Instagram could not take $what from ${files.hostNameOf(m)}; trying again: ${e.error.message}');
+    }
+    api.ctx.serverWait('Instagram could not download $label. Trying again…');
+    await api.ctx.wait(containerRetryDelay, via: _sleep);
+    final AdapterException second;
+    try {
+      return await attempt();
+    } on AdapterException catch (e) {
+      if (!instagramContainerWorthRetrying(e.error)) rethrow;
+      second = e;
+    }
+    final firstHost = files.hostNameOf(m);
+    if (!await files.moveElsewhere(m, 'Uploading $label to the fallback media host…')) {
+      throw AdapterException(_downloadError(second.error, what, '$firstHost, twice'));
+    }
+    api.ctx.serverWait('Sending $label to Instagram from ${files.hostNameOf(m)}…');
+    try {
+      return await attempt();
+    } on AdapterException catch (e) {
+      throw AdapterException(_downloadError(e.error, what, '$firstHost or ${files.hostNameOf(m)}'));
+    }
   }
 
-  Future<String> _carousel(InstagramApi api, String igUserId, String token, PostVariant v, List<String> urls,
+  /// [error], in words that say what to do when Instagram could not download
+  /// the file. Meta's own text stays in the details.
+  static PublishError _downloadError(PublishError error, String what, String from) => !instagramCouldNotDownload(error)
+      ? error
+      : PublishError(
+          kind: error.kind,
+          notAllowed: error.notAllowed,
+          message: 'Instagram could not download $what from $from. Nothing was posted from it. Retry later, or choose another '
+              'media host (or a fallback) in Settings > Media hosting.',
+          raw: error.raw,
+          statusCode: error.statusCode,
+          retryable: error.retryable,
+          retryAfter: error.retryAfter,
+        );
+
+  Future<String> _carousel(InstagramApi api, String igUserId, String token, PostVariant v, _HostedFiles files,
       String caption, AdapterContext ctx) async {
     final children = <String>[];
     for (var i = 0; i < v.media.length; i++) {
       final m = v.media[i];
       final label = 'item ${i + 1} of ${v.media.length}';
-      ctx.serverWait('Sending carousel $label to Instagram…');
-      final id = await api.createContainer(igUserId, token, {
-        'is_carousel_item': 'true',
-        if (m.isVideo) 'media_type': 'VIDEO',
-        _urlField(m): urls[i],
-        if (m.isImage && (m.altText ?? '').trim().isNotEmpty) 'alt_text': m.altText!.trim(),
-      }, label: 'carousel $label');
-      await api.waitUntilFinished(id, token, label: 'carousel $label');
-      children.add(id);
+      children.add(await _container(
+        api,
+        igUserId,
+        token,
+        m,
+        files,
+        (url) => {
+          'is_carousel_item': 'true',
+          if (m.isVideo) 'media_type': 'VIDEO',
+          _urlField(m): url,
+          if (m.isImage && (m.altText ?? '').trim().isNotEmpty) 'alt_text': m.altText!.trim(),
+        },
+        label: 'carousel $label',
+      ));
     }
     ctx.serverWait('Assembling the carousel…');
     final parent = await api.createContainer(igUserId, token, {
@@ -556,17 +615,15 @@ class InstagramAdapter extends PlatformAdapter {
 
   static String _urlField(MediaAttachment m) => m.isVideo ? 'video_url' : 'image_url';
 
-  Future<List<String>> _hostAll(
-      List<MediaAttachment> media, MediaHost host, AdapterContext ctx, List<HostedMedia> hosted) async {
-    final urls = <String>[];
+  Future<void> _hostAll(List<MediaAttachment> media, _HostedFiles files) async {
+    final host = files.host;
+    final ctx = files.ctx;
     for (var i = 0; i < media.length; i++) {
       final m = media[i];
       ctx.uploading(m, 'Uploading ${m.isVideo ? 'video' : 'image'} ${i + 1} of ${media.length} to ${host.name}…');
       final bytes = await _read(ctx, m);
       try {
-        final h = await host.upload(m, bytes, ttl: const Duration(hours: 24), via: ctx.http);
-        hosted.add(h);
-        urls.add(h.url.toString());
+        files.add(m, await host.upload(m, bytes, ttl: _HostedFiles.ttl, via: ctx.http));
       } on MediaHostException catch (e) {
         throw AdapterException(e.toPublishError());
       } on HttpFailure catch (f) {
@@ -583,7 +640,6 @@ class InstagramAdapter extends PlatformAdapter {
         throw AdapterException(PublishError.configuration('Your media host (${host.name}) failed: $e'));
       }
     }
-    return urls;
   }
 
   static Future<Uint8List> _read(AdapterContext ctx, MediaAttachment m) async {
@@ -648,6 +704,51 @@ class InstagramAdapter extends PlatformAdapter {
       preferred: HandoffMethod.shareSheet,
       mediaNote: note.toString(),
     );
+  }
+}
+
+/// Where each file of a post is on the media host.
+class _HostedFiles {
+  _HostedFiles(this.host, this.ctx, this._all);
+
+  static const Duration ttl = Duration(hours: 24);
+
+  final MediaHost host;
+  final AdapterContext ctx;
+
+  /// Every copy ever made, to delete once the post is out.
+  final List<HostedMedia> _all;
+  final Map<String, HostedMedia> _byId = {};
+
+  void add(MediaAttachment m, HostedMedia copy) {
+    _all.add(copy);
+    _byId[m.id] = copy;
+  }
+
+  String urlOf(MediaAttachment m) => _byId[m.id]!.url.toString();
+
+  String hostNameOf(MediaAttachment m) {
+    final Object h = host;
+    return h is HasSecondHost ? h.hostNameOf(_byId[m.id]!) : host.name;
+  }
+
+  /// Puts [m] on the fallback host. False when there is none, or it failed
+  /// too: Instagram's own error then says more.
+  Future<bool> moveElsewhere(MediaAttachment m, String label) async {
+    final Object h = host;
+    if (h is! HasSecondHost) return false;
+    ctx.serverWait(label);
+    try {
+      final copy = await h.uploadElsewhere(_byId[m.id]!, m, await ctx.readMedia(m), ttl: ttl, via: ctx.http);
+      if (copy == null) return false;
+      add(m, copy);
+      return true;
+    } on OperationCancelledException {
+      rethrow;
+    } on Object catch (e) {
+      ctx.log.warn('The fallback media host could not store ${m.fileName ?? 'the file'}', e);
+      return false;
+    }
   }
 }
 

@@ -60,6 +60,20 @@ void main() {
     host = FallbackMediaHost(main, backup, onFallback: reports.add);
   });
 
+  test('a file the network could not download from the main host goes to the fallback, once', () async {
+    final first = await host.upload(fakeImage(), bytes);
+    final second = (await host.uploadElsewhere(first, fakeImage(), bytes))!;
+    expect(second.url.host, 's3.example.test');
+    expect(host.hostNameOf(first), 'Litterbox');
+    expect(host.hostNameOf(second), 'My bucket');
+    expect(reports.single, contains('could not download'));
+    expect(await host.uploadElsewhere(second, fakeImage(), bytes), isNull);
+    await host.delete(first);
+    await host.delete(second);
+    expect(main.deleted, hasLength(1));
+    expect(backup.deleted.single.hostId, 's3');
+  });
+
   test('the main host is used while it works; the fallback is untouched', () async {
     final h = await host.upload(fakeImage(), bytes);
     expect(h.url.host, 'litterbox.example.test');
