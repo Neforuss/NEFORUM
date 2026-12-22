@@ -138,13 +138,7 @@ class PreviewCard extends ConsumerWidget {
     final articleMode = ref.watch(composerProvider.select((c) => c.isArticle));
     final shownIssues = v.hasArticle ? [for (final i in p.issues) if (i.field != 'article') i] : p.issues;
 
-    final body = switch (family) {
-      PreviewFamily.microblog => _Microblog(p: p),
-      PreviewFamily.visual => _Visual(p: p),
-      PreviewFamily.forum => _Forum(p: p),
-      PreviewFamily.chat => _Chat(p: p),
-      PreviewFamily.blog => _Blog(p: p),
-    };
+    final body = _previewBody(p, family, saved: false);
 
     return NfCard(
       padding: EdgeInsets.zero,
@@ -234,8 +228,54 @@ class PreviewCard extends ConsumerWidget {
 // Families
 // ---------------------------------------------------------------------------
 
+/// Saved variants already contain their output files. Never rebuild a
+/// caption or a text card from the draft currently open in Compose.
+class SavedPreviewCard extends StatelessWidget {
+  const SavedPreviewCard({super.key, required this.preview});
+  final TargetPreview preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = preview.descriptor;
+    final family = previewFamilyFor(d.id, artPlatform: d.isArtPlatform);
+    return NfCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          PlatformTile(d.id, size: 28),
+          const SizedBox(width: Space.sm),
+          Expanded(child: Text('${d.name} / ${preview.account.handle ?? preview.account.displayName}', style: context.text.titleSmall)),
+        ]),
+        const Divider(height: Space.xxl),
+        _previewBody(preview, family, saved: true),
+        if (preview.variant.seriesPosts.isNotEmpty)
+          _SeriesPreview(variant: preview.variant, platform: d),
+      ]),
+    );
+  }
+}
+
+Widget _previewBody(TargetPreview p, PreviewFamily family, {required bool saved}) => switch (family) {
+      PreviewFamily.microblog => _Microblog(p: p, saved: saved),
+      PreviewFamily.visual when saved => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (p.variant.media.length == 1)
+            LayoutBuilder(builder: (context, constraints) {
+              final aspect = _visualAspect(p.descriptor.id, p.variant.media, artPlatform: p.descriptor.isArtPlatform);
+              return MediaThumb(p.variant.media.first, size: constraints.maxWidth / aspect, aspect: aspect, fit: BoxFit.contain);
+            })
+          else if (p.variant.media.isNotEmpty)
+            MediaGrid(media: p.variant.media),
+          if (p.variant.title case final title?) Text(title),
+          _PostText(p.variant.text, empty: p.variant.media.isEmpty),
+        ]),
+      PreviewFamily.visual => _Visual(p: p),
+      PreviewFamily.forum => _Forum(p: p, saved: saved),
+      PreviewFamily.chat => _Chat(p: p, saved: saved),
+      PreviewFamily.blog => _Blog(p: p, saved: saved),
+    };
+
 class _Microblog extends StatelessWidget {
-  const _Microblog({required this.p});
+  const _Microblog({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -260,7 +300,7 @@ class _Microblog extends StatelessWidget {
                   Row(children: [
                     Flexible(child: Text(p.account.displayName, overflow: TextOverflow.ellipsis, style: context.text.labelLarge)),
                     const SizedBox(width: Space.xs + 2),
-                    Text('· now', style: context.text.bodySmall?.copyWith(color: nf.textFaint)),
+                    if (!saved) Text('· now', style: context.text.bodySmall?.copyWith(color: nf.textFaint)),
                     if (parts.length > 1) ...[
                       const Spacer(),
                       Text('${i + 1}/${parts.length}', style: monoStyle(context, size: 11, color: nf.textFaint)),
@@ -273,7 +313,7 @@ class _Microblog extends StatelessWidget {
                   if (i == 0 && v.poll != null) ...[
                     const SizedBox(height: Space.sm + 2),
                     PollPreview(poll: v.poll!, media: v.media),
-                  ] else if (_textCardOf(v.mediaOfPart(i)) case final card?) ...[
+                  ] else if (saved ? null : _textCardOf(v.mediaOfPart(i)) case final card?) ...[
                     // 1.3.1: the card on every network, drawn as it is saved.
                     const SizedBox(height: Space.sm + 2),
                     _TextCardPreview(p: p, placeholder: card),
@@ -1758,7 +1798,8 @@ class PollPreview extends StatelessWidget {
   }
 }
 class _Forum extends StatelessWidget {
-  const _Forum({required this.p});
+  const _Forum({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -1781,7 +1822,7 @@ class _Forum extends StatelessWidget {
         (v.title ?? '').isEmpty ? 'Untitled post' : v.title!,
         style: context.text.titleMedium?.copyWith(fontSize: 16.5, color: (v.title ?? '').isEmpty ? nf.textFaint : nf.text),
       ),
-      if (_textCardOf(v.media) case final card?) ...[
+      if (saved ? null : _textCardOf(v.media) case final card?) ...[
         const SizedBox(height: Space.sm),
         _TextCardPreview(p: p, placeholder: card),
       ] else if (v.media.isNotEmpty) ...[
@@ -1800,7 +1841,8 @@ class _Forum extends StatelessWidget {
 }
 
 class _Chat extends StatelessWidget {
-  const _Chat({required this.p});
+  const _Chat({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -1825,7 +1867,7 @@ class _Chat extends StatelessWidget {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(p.account.displayName, style: context.text.labelMedium?.copyWith(color: brand)),
-            if (_textCardOf(v.media) case final card?) ...[
+            if (saved ? null : _textCardOf(v.media) case final card?) ...[
               const SizedBox(height: Space.sm),
               _TextCardPreview(p: p, placeholder: card),
             ] else if (v.media.isNotEmpty) ...[
@@ -1835,7 +1877,7 @@ class _Chat extends StatelessWidget {
             const SizedBox(height: Space.xs),
             _PostText(v.isThread ? v.threadParts.join('\n\n') : v.text, empty: v.media.isEmpty),
             const SizedBox(height: Space.xs),
-            Align(alignment: Alignment.centerRight, child: Text('now', style: context.text.bodySmall?.copyWith(color: nf.textFaint, fontSize: 10.5))),
+            if (!saved) Align(alignment: Alignment.centerRight, child: Text('now', style: context.text.bodySmall?.copyWith(color: nf.textFaint, fontSize: 10.5))),
           ]),
         ),
       ),
@@ -1844,7 +1886,8 @@ class _Chat extends StatelessWidget {
 }
 
 class _Blog extends StatelessWidget {
-  const _Blog({required this.p});
+  const _Blog({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -1854,7 +1897,7 @@ class _Blog extends StatelessWidget {
     final title = (v.title ?? '').isNotEmpty ? v.title! : (v.text.split('\n').firstWhere((l) => l.trim().isNotEmpty, orElse: () => 'Untitled'));
     final words = v.article?.toPlainText() ?? v.text;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (_textCardOf(v.media) case final card?) ...[
+      if (saved ? null : _textCardOf(v.media) case final card?) ...[
         _TextCardPreview(p: p, placeholder: card),
         const SizedBox(height: Space.md),
       ] else if (v.media.isNotEmpty) ...[
