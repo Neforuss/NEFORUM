@@ -15,7 +15,8 @@ Future<List<InstalledBrowser>> installedBrowsers({bool refresh = false}) async =
 
 Future<bool> browserAvailable(String id) async => false;
 
-Future<bool> openInBrowser(String id, Uri url) async => false;
+Future<Map<String, String>> browserProfiles(String id) async => {};
+Future<bool> openInBrowser(String id, Uri url, {String? profile}) async => false;
 
 class _NoBrowserBridge extends BrowserBridge {
   _NoBrowserBridge(this._clock);
@@ -69,6 +70,7 @@ class _NoBrowserBridge extends BrowserBridge {
     bool quickPost = false,
     bool autoPost = false,
     BrowserJobDetails details = const BrowserJobDetails(),
+    bool scoped = false,
     String? target,
   }) =>
       null;
