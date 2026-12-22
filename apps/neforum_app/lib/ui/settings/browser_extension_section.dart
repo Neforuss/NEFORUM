@@ -123,7 +123,7 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
     } else if (!_bridge.now().isBefore(shown.expiresAt)) {
       showToast(context, 'The code expired. Make a new one.', icon: Icons.timer_off_outlined);
     } else {
-      showToast(context, 'Too many wrong tries, so the code was cancelled. Make a new one.', icon: Icons.error_outline_rounded);
+      showToast(context, 'Too many wrong tries. Make a new code.', icon: Icons.error_outline_rounded);
     }
     setState(() {});
   }
@@ -162,11 +162,11 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
         builder: (context, browsers, _) => SettingsSection(
           title: 'Browser extension',
           icon: Icons.extension_outlined,
-          subtitle: 'Fills in hand-offs on the website for you. You check the post and post it, or let it post for you.',
+          subtitle: 'Fills in hand-offs on the website. You check and post, or it posts for you.',
           children: [
             SettingSwitch(
               title: 'Let the extension fill in posts',
-              description: 'When you open a hand-off, the NEFORUM extension puts the text, photos and videos into the page. Only this computer can connect.',
+              description: 'The extension puts your text, photos and videos into the page. Only this computer can connect.',
               value: s.browserExtension,
               onChanged: (v) {
                 if (!v) _cancel();
@@ -176,7 +176,7 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
             SettingRow(title: 'Status', description: _statusText(status, s.browserExtension), trailing: _statusPill(status), stackOnCompact: true),
             SettingRow(
               title: 'Install the extension',
-              description: 'Load the bundled extension in Chrome, Edge or Firefox. The guide shows how.',
+              description: 'Chrome, Edge or Firefox. The guide shows how.',
               below: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
                 OutlinedButton.icon(onPressed: _showFiles, icon: const Icon(Icons.folder_open_outlined, size: 18), label: const Text('Show extension files')),
                 TextButton.icon(
@@ -188,7 +188,7 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
             ),
             SettingRow(
               title: 'Pair a browser',
-              description: 'In the extension, choose Pair and type the code NEFORUM shows here.',
+              description: 'In the extension, choose Pair and type this code.',
               stackOnCompact: true,
               trailing: _shown != null
                   ? null
@@ -224,15 +224,14 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
             SettingSwitch(
               title: 'Open hand-offs in my first-choice browser',
               description: browsers.isEmpty
-                  ? 'Once a browser is paired, hand-offs open in it instead of your default browser.'
+                  ? 'Hand-offs open in a paired browser instead of your default one.'
                   : 'Hand-offs open in ${_nameOf(browsers.first)}${browsers.length > 1 ? ' (the first one above that is installed)' : ''}, not your default browser.',
               value: s.browserOpenInFirst,
               onChanged: (v) => n.update((x) => x.copyWith(browserOpenInFirst: v)),
             ),
             SettingSwitch(
               title: 'Post with ${_postKeys()}',
-              description: 'After filling in a page, the extension presses the site\'s Post button when you press ${_postKeys()} '
-                  'or its Post now button. Sites may count scripted clicks as automation, so check the post first.',
+              description: 'Press ${_postKeys()} or Post now, and the extension presses the site\'s Post button. Sites may count this as automation. Check the post first.',
               value: s.browserQuickPost,
               onChanged: (v) => n.update((x) => x.copyWith(browserQuickPost: v)),
             ),
@@ -249,8 +248,7 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
             if (s.automaticHandoffPosting) _automaticNetworks(context, s, n),
             SettingSwitch(
               title: 'Copy the next part when I come back',
-              description: 'Without a paired browser, a hand-off copies its text first. When you come back to NEFORUM after pasting '
-                  'it, the next part (a poll answer, the tags, a photo) is already copied, and the hand-off says what it is.',
+              description: 'Without a paired browser, a hand-off copies its text first. Each time you come back, the next part is already copied.',
               value: s.advanceHandoffOnReturn,
               onChanged: (v) => n.update((x) => x.copyWith(advanceHandoffOnReturn: v)),
             ),
@@ -282,7 +280,7 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
     final named = '${restricted.sublist(0, restricted.length - 1).join(', ')} and ${restricted.last}';
     return SettingRow(
       title: 'Networks that post automatically',
-      description: 'Tap a network to leave it out (it then waits for you, as before) or to put it back.',
+      description: 'Tap a network to leave it out or put it back. Left out, it waits for you.',
       stackOnCompact: true,
       below: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -290,8 +288,7 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
           const SizedBox(width: Space.sm),
           Expanded(
             child: Text(
-              'The terms of $named forbid scripted posting, and they can suspend accounts for it, so they start left out. '
-              'You can still put them in.',
+              'The terms of $named forbid scripted posting and accounts can be suspended for it, so they start left out.',
               style: context.text.bodySmall?.copyWith(color: nf.warning),
             ),
           ),
@@ -325,14 +322,10 @@ class _BrowserExtensionSectionState extends ConsumerState<BrowserExtensionSectio
             ? 'Paired browsers can reach NEFORUM. Web pages cannot. The usual ports (${describePorts([...kBrowserBridgePorts.where((p) => !isFallbackPort(p))])}) could not be opened, '
                 'so the extension finds NEFORUM only from version 1.0.1 on. If it says NEFORUM is not running, update it (see the guide).'
             : 'Paired browsers can reach NEFORUM. Web pages cannot.',
-        BrowserBridgeState.portBusy => 'Ports ${describePorts(kBrowserBridgePorts)} are all used by other programs. '
-            'Close one of them, then turn the extension off and on again.',
+        BrowserBridgeState.portBusy => 'Other programs use ports ${describePorts(kBrowserBridgePorts)}. Close one, then turn the extension off and on again.',
         BrowserBridgeState.portBlocked => Env.isWindows
-            ? 'NEFORUM could not open ports ${describePorts(kBrowserBridgePorts)}: Windows refused them. '
-                'Windows may have reserved them for Hyper-V (used by WSL, Docker and Windows Sandbox), or other programs hold them. '
-                'Restarting the computer often frees them; then turn the extension off and on again. The guide has more.'
-            : 'NEFORUM could not open ports ${describePorts(kBrowserBridgePorts)}: the system refused them '
-                '(a firewall or security tool may block them), or other programs use them. Free one, then turn the extension off and on again.',
+            ? 'Windows refused ports ${describePorts(kBrowserBridgePorts)}. Hyper-V (WSL, Docker, Windows Sandbox) or another program may hold them. Restart the computer, then turn the extension off and on again. The guide has more.'
+            : 'The system refused ports ${describePorts(kBrowserBridgePorts)}. A firewall, a security tool or another program may hold them. Free one, then turn the extension off and on again.',
         _ => on ? 'Starting…' : 'Hand-offs work as before: copy, open, paste.',
       };
 

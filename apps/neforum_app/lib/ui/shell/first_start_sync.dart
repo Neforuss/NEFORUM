@@ -140,7 +140,7 @@ class SyncOffer extends StatelessWidget {
             Text('Do you already use NEFORUM on another device?', style: context.text.headlineSmall),
             const SizedBox(height: Space.sm),
             Text(
-              'Join your sync and this device gets the same accounts, keys, posts and settings. Pick where your other devices keep the sync file.',
+              'Get the same accounts, keys, posts and settings here. Where do your other devices keep the sync file?',
               style: context.text.bodyMedium,
             ),
             const SizedBox(height: Space.lg),

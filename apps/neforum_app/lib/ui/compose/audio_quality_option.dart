@@ -71,16 +71,14 @@ class AudioQualityOption extends ConsumerWidget {
 String audioQualityExplanation(MediaAttachment source, AudioQuality quality, List<String>? formats) {
   final label = audioFormatLabel(source);
   if (quality == AudioQuality.lossless) {
-    return 'Networks that take $label files get your original. Telegram, Discord, Matrix, Misskey, WordPress, Ghost and '
-        'Odysee keep it byte for byte; Mastodon makes its own copy to play. The others get the Standard copy.';
+    return 'Networks that take $label files get your original (Mastodon makes its own copy to play). The others get the Standard copy.';
   }
   final lossy = source.isLosslessAudio ? '' : ' Lossless needs a WAV, FLAC, AIFF or Apple Lossless file; this $label file is already compressed.';
   if (!standardNeedsCopy(source)) return 'Your MP3 goes as it is to every network that takes sound.$lossy';
   if (formats == null) return 'NEFORUM converts your $label file once when you save.$lossy';
   return switch (standardAudioFormat(formats)) {
     'mp3' => 'NEFORUM makes one MP3 (256 kbit/s) from your $label file when you save, for every network.$lossy',
-    'm4a' => 'NEFORUM makes one M4A (AAC, 256 kbit/s) from your $label file when you save. Phones and Macs have no MP3 '
-        'encoder, so they make M4A, which the networks that take sound play just the same.$lossy',
+    'm4a' => 'NEFORUM makes one M4A (AAC, 256 kbit/s) from your $label file when you save.$lossy',
     _ => 'This device cannot convert sound, so networks that take $label files get the original.$lossy',
   };
 }

@@ -75,8 +75,8 @@ class NotificationExplanation extends StatelessWidget {
         const SizedBox(height: Space.sm),
         Text(
           ios
-              ? 'iOS stops apps you are not using, so at its time a scheduled post needs a notification: tap it and NEFORUM posts. The same notifications tell you how each network went.'
-              : 'A notification tells you how each network went, and when a scheduled post goes out or needs you.',
+              ? 'On iOS, a scheduled post needs a notification: tap it and NEFORUM posts. It also tells you how each network went.'
+              : 'Know how each network went, and when a scheduled post goes out or needs you.',
           style: context.text.bodyMedium,
         ),
         const SizedBox(height: Space.sm),

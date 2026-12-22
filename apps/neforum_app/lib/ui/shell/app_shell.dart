@@ -142,8 +142,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         builder: (c) => AlertDialog(
           title: const Text('That was a copy of the sync file'),
           content: const Text(
-              'The app the file came from gave NEFORUM a copy, so changes could not go back to it. Open Settings > Sync > Set up, pick the '
-              'cloud app, and use Choose the sync file to select NEFORUM.neforumsync there instead.'),
+              'NEFORUM got a copy of that file, so changes could not go back to it. Open Settings > Sync > Set up, pick the cloud app and use Choose the sync file.'),
           actions: [FilledButton(onPressed: () => Navigator.of(c).pop(), child: const Text('OK'))],
         ),
       );
@@ -736,7 +735,7 @@ class _DemoBanner extends StatelessWidget {
         Expanded(
           child: Text(
             Env.isWeb
-                ? 'Web preview: a demo workspace. Nothing is posted for real. Install the app for Android, iOS, macOS, Windows or Linux to post.'
+                ? 'Web preview: a demo. Nothing is really posted. Install the app to post.'
                 : 'Demo workspace: sample accounts, nothing is posted for real.',
             style: context.text.bodySmall?.copyWith(color: nf.text),
             maxLines: 2,

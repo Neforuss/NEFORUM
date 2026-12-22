@@ -249,7 +249,7 @@ List<ScheduleNote> scheduleNotes(
   });
   if (farAway.isNotEmpty) {
     notes.add(ScheduleNote(ScheduleNoteKind.farAwayOnDevice, ScheduleNoteTone.warning,
-        '${_join(farAway)}: this is more than ${kFarAwayOnDevice.inDays} days away and waits on this device. Keep NEFORUM installed and signed in here until then.',
+        '${_join(farAway)}: this waits on this device for more than ${kFarAwayOnDevice.inDays} days. Keep NEFORUM installed and signed in here.',
         accounts: farAway.length));
   }
   for (final m in limits) {
@@ -268,7 +268,7 @@ List<ScheduleNote> scheduleNotes(
   }
   if (automatic.isNotEmpty) {
     notes.add(ScheduleNote(ScheduleNoteKind.automaticHandoff, ScheduleNoteTone.info,
-        '${_join(automatic)}: the NEFORUM browser extension posts this at its time. If it cannot, it waits for you to tap Post.',
+        '${_join(automatic)}: the browser extension posts this at its time, or it waits for you to tap Post.',
         accounts: automatic.length));
   }
 
@@ -314,11 +314,11 @@ class _SignInEnd {
   ScheduleNote note(String name) {
     if (deadline) {
       return ScheduleNote(ScheduleNoteKind.signInDeadlineFirst, ScheduleNoteTone.danger,
-          "$name stops accepting this way of signing in on $_date, before this post. Reconnect it first or this post fails there.");
+          '$name ends this way of signing in on $_date, before this post. Reconnect it first or this post fails there.');
     }
     if (renews) {
       return ScheduleNote(ScheduleNoteKind.signInRenewsFirst, ScheduleNoteTone.warning,
-          "$name's sign-in renews when NEFORUM posts there. With no post before $_date, it ends first and this post fails there.");
+          "$name's sign-in ends $_date unless NEFORUM posts there before. This post would fail.");
     }
     return ScheduleNote(ScheduleNoteKind.signInEndsFirst, ScheduleNoteTone.danger, "$name's sign-in ends $_date, before this post. Reconnect it first or this post fails there.");
   }
@@ -328,10 +328,10 @@ class _SignInEnd {
 /// line can say so. Off in Settings, closing it quits, and the post waits.
 String _deviceLine(ScheduleDevice device, {required bool closeKeepsRunning}) => switch (device) {
       ScheduleDevice.ios =>
-        'at the scheduled time you get a notification with a Publish now button (iOS does not let apps post on a timer). Posts with photos or video open NEFORUM to finish.',
-      ScheduleDevice.android => 'goes out in the background, usually within a few minutes of its time. Android can delay it while the phone is idle.',
+        'at the scheduled time you get a notification with a Publish now button. Posts with photos or video open NEFORUM to finish.',
+      ScheduleDevice.android => 'goes out in the background within a few minutes. Android can delay it while the phone is idle.',
       ScheduleDevice.desktop => closeKeepsRunning
-          ? 'keep NEFORUM running (it stays in the tray when you close the window) and it goes out on time.'
+          ? 'keep NEFORUM running (the tray is enough) and it goes out on time.'
           : 'keep NEFORUM running with its window open and it goes out on time.',
       ScheduleDevice.web => 'scheduling works in the installed apps; the web preview only stores the time.',
     };

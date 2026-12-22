@@ -242,12 +242,11 @@ void main() {
       await openSheet(tester, h);
       await openRandom(tester);
       const spans = {'Next 24 hours': Duration(hours: 24), 'Next 7 days': Duration(days: 7), 'Next 30 days': Duration(days: 30), 'Next 90 days': Duration(days: 90), 'Next 365 days': Duration(days: 365)};
-      expect(find.textContaining('Every minute is equally likely.'), findsOneWidget);
-      expect(find.textContaining('Any minute from Fri, Mar 1, 2030, 12:22 PM'), findsOneWidget);
+      expect(find.textContaining('A random minute from Fri, Mar 1, 2030, 12:22 PM'), findsOneWidget);
       for (final e in spans.entries) {
         await tester.tap(find.widgetWithText(ChoiceChip, e.key));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Any minute from'), findsOneWidget);
+        expect(find.textContaining('A random minute from'), findsOneWidget);
         // Primary label on a wide window: "Schedule for ...".
         await tester.tap(find.descendant(of: find.byType(ScheduleSheet), matching: find.byType(FilledButton)));
         await tester.pumpAndSettle();
@@ -437,7 +436,7 @@ void main() {
       await tester.pump();
       await openSheet(tester, h);
       expect(find.textContaining('window open'), findsOneWidget);
-      expect(find.textContaining('stays in the tray'), findsNothing);
+      expect(find.textContaining('the tray is enough'), findsNothing);
       await done(tester);
     });
 

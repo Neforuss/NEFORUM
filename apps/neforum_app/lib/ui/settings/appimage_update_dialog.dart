@@ -83,8 +83,7 @@ class _AppImageUpdateDialogState extends State<AppImageUpdateDialog> {
       _Phase.confirm => (
           'Update to NEFORUM $version?',
           Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('NEFORUM downloads the new AppImage from GitHub, checks it against the SHA-256 in latest.json from neforus.com, '
-                'replaces this file with it, then closes and opens again:'),
+            const Text('NEFORUM downloads the new AppImage from GitHub, checks it, replaces this file with it and opens again:'),
             const SizedBox(height: Space.sm),
             SelectableText(widget.updater.appImagePath, style: muted),
           ]),
@@ -129,7 +128,7 @@ class _AppImageUpdateDialogState extends State<AppImageUpdateDialog> {
         ),
       _Phase.installed => (
           'NEFORUM $version is installed',
-          const Text('NEFORUM could not open the new version by itself. Quit NEFORUM and open it again to use it.'),
+          const Text('Quit NEFORUM and open it again to use the new version.'),
           [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
         ),
     };

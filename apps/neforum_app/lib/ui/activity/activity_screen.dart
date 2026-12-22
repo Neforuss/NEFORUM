@@ -52,8 +52,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final ok = await confirmDialog(
       context,
       title: 'Clear $n failed ${n == 1 ? 'post' : 'posts'}?',
-      message: 'Posts that reached no network are deleted. Posts that reached some networks keep them, and the networks that failed '
-          'or were cancelled are marked as skipped. This cannot be undone.',
+      message: 'Posts that reached no network are deleted. The others stay, with what failed marked as skipped. This cannot be undone.',
       confirmLabel: 'Clear failed',
       destructive: true,
     );
@@ -146,8 +145,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         EmptyState(
           title: 'No posts yet',
           body: ref.watch(settingsProvider).publishedPostRetention == PublishedPostRetention.discardOnCompletion
-              ? 'Posts show up here while they go out and while a network still needs you. Once every network has a post, NEFORUM deletes '
-                  'its copy (Settings > Activity and history).'
+              ? 'Posts on their way, and posts that need you. Finished posts are deleted here (Settings > Activity and history).'
               : 'Everything you publish shows up here, with a live link for every network.',
           action: PrimaryAction(label: 'Write your first post', icon: Icons.edit_rounded, onPressed: newPost),
         )

@@ -15,10 +15,7 @@ import 'setting_row.dart';
 /// Exactly what an update check sends and receives, in the one-time question
 /// and in Settings > Updates.
 const String kUpdateCheckDisclosure =
-    'NEFORUM downloads one small file from neforus.com (latest.json) with the newest version number and its notes, '
-    'and compares it with this version on your device. The request carries no version, device, operating system, '
-    'account or identifier, and no cookies; like any web request, it shows neforus.com your IP address. '
-    'Nothing is downloaded or installed by itself.';
+    'NEFORUM downloads one small file from neforus.com (latest.json) and compares versions on your device. The request carries no version, device, account or identifier, and no cookies; like any web request, it shows neforus.com your IP address. Nothing is installed by itself.';
 
 /// Asks once whether NEFORUM may check for updates (first start, and the
 /// first start after an update from 1.2). Closing the dialog counts as No.
@@ -29,8 +26,7 @@ Future<void> askAboutUpdateChecks(BuildContext context, WidgetRef ref) async {
       icon: const Icon(Icons.system_update_alt_rounded),
       title: const Text('Check for updates?'),
       content: const SingleChildScrollView(
-        child: Text('NEFORUM can look for a newer version once a day, at a random time while it runs.\n\n'
-            '$kUpdateCheckDisclosure\n\nYou can change this any time in Settings > Updates.'),
+        child: Text('Look for a newer version once a day?\n\n$kUpdateCheckDisclosure\n\nYou can change this any time in Settings > Updates.'),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text("Don't check")),
@@ -48,8 +44,7 @@ Future<void> askAboutUpdateChecks(BuildContext context, WidgetRef ref) async {
 /// internet". The fix lives in the sideloading app; see
 /// docs/install-iphone.md.
 const String kIosSideloadWifiNote =
-    'On iPhone and iPad, install the new IPA over Wi-Fi. On mobile data, sideloading apps such as Feather '
-    'can fail with 192.0.0.2 or "not connected to the internet".';
+    'Install the new IPA over Wi-Fi. On mobile data, apps such as Feather can fail with 192.0.0.2 or "not connected to the internet".';
 
 /// Opens the download page in the browser.
 Future<void> openDownloadPage() => launchUrl(Uri.parse(kDownloadPageUrl), mode: LaunchMode.externalApplication);
@@ -103,7 +98,7 @@ class UpdateSettingsSection extends ConsumerWidget {
     return SettingsSection(title: 'Updates', icon: Icons.system_update_alt_rounded, subtitle: 'NEFORUM never installs anything by itself.', children: [
       SettingSwitch(
         title: 'Check for updates automatically',
-        description: 'At most once a day, at a random time while NEFORUM runs. $kUpdateCheckDisclosure',
+        description: 'At most once a day. $kUpdateCheckDisclosure',
         value: s.updateCheck == UpdateCheckMode.automatic,
         onChanged: (v) => ref.read(updateCheckProvider.notifier).setMode(v ? UpdateCheckMode.automatic : UpdateCheckMode.off),
       ),

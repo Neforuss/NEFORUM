@@ -24,7 +24,7 @@ class ActivitySettingsSection extends ConsumerWidget {
           await ref.read(schedulerProvider).applyRetention();
         },
         options: const [
-          (PublishedPostRetention.discardOnCompletion, 'Delete it right away', 'Recommended. NEFORUM keeps no copy of the post, its text or its photos once every network has it.'),
+          (PublishedPostRetention.discardOnCompletion, 'Delete it right away', 'Recommended. NEFORUM keeps no copy once every network has the post.'),
           (PublishedPostRetention.retainSevenDays, 'Keep it for 7 days', 'Then it is deleted with its photos.'),
           (PublishedPostRetention.retainThirtyDays, 'Keep it for 30 days', 'Then it is deleted with its photos.'),
           (PublishedPostRetention.retainIndefinitely, 'Keep it', 'Published posts stay in Activity until you delete them.'),
@@ -32,7 +32,7 @@ class ActivitySettingsSection extends ConsumerWidget {
       ),
       SettingRow(
         title: 'Times',
-        description: 'In Activity, the Queue and post details. Exact shows the weekday, date and time, for example "Saturday, 24 October 2026, 14:05".',
+        description: 'Exact shows, for example, "Saturday, 24 October 2026, 14:05".',
         stackOnCompact: true,
         trailing: SegmentedButton<TimestampDisplay>(
           segments: const [

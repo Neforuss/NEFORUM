@@ -456,12 +456,12 @@ void main() {
     });
 
     test('the explanation says what this device makes', () {
-      expect(audioQualityExplanation(_flac, AudioQuality.standard, const ['m4a']), contains('Phones and Macs have no MP3 encoder'));
+      expect(audioQualityExplanation(_flac, AudioQuality.standard, const ['m4a']), startsWith('NEFORUM makes one M4A'));
       expect(audioQualityExplanation(_flac, AudioQuality.standard, const ['m4a', 'mp3']), startsWith('NEFORUM makes one MP3'));
       expect(audioQualityExplanation(_mp3, AudioQuality.standard, const []), startsWith('Your MP3 goes as it is'));
       expect(audioQualityExplanation(_mp3, AudioQuality.standard, const []), contains('already compressed'));
       expect(audioQualityExplanation(_flac, AudioQuality.standard, const []), contains('cannot convert'));
-      expect(audioQualityExplanation(_flac, AudioQuality.lossless, null), contains('byte for byte'));
+      expect(audioQualityExplanation(_flac, AudioQuality.lossless, null), contains('get your original'));
     });
   });
 

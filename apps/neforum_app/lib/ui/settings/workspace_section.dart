@@ -18,7 +18,7 @@ class WorkspaceSettingsSection extends ConsumerWidget {
         title: 'Demo workspace',
         description: Env.isWeb
             ? 'The web preview is always a demo. Install NEFORUM to post for real.'
-            : 'Sample accounts and posts to explore NEFORUM. Nothing is really posted. Your real accounts come back when you turn it off.',
+            : 'Sample accounts and posts. Nothing is really posted. Your real accounts come back when you turn it off.',
         value: demo,
         onChanged: Env.isWeb ? null : (v) => NeforumRoot.of(context).setDemo(v),
       ),
