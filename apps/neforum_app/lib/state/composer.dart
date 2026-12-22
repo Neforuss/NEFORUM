@@ -1519,6 +1519,9 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
   // 1.4.1: a network where the card is a choice (YouTube Posts) takes the
   // post's card when another selected network gets one.
   var postMakesCard = false;
+  // 1.5: what this pass resolves is used again below when the post stays as
+  // it is: resolving is most of the work of a preview, on every key typed.
+  final resolvedHere = <String, PostVariant>{};
   if (settings.textCards) {
     for (final a in accounts) {
       if (!c.selected.contains(a.id) || kTextCardChoicePlatforms.contains(a.platformId)) continue;
@@ -1526,6 +1529,7 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
       if (adapter == null) continue;
       final d = adapter.descriptorForAccount(a);
       final v = resolver.resolve(post, withMentionDefault(post.targetFor(a.id)!, a.platformId, settings), d, account: a);
+      resolvedHere[a.id] = v;
       final placement = adapter.supportsStories(a) ? v.placement : PostPlacement.feed;
       if ((placement.includesStory && storyQualifiesForTextCard(d, v, backgroundMediaId: backgroundPhotoId)) ||
           (placement != PostPlacement.story && qualifiesForTextCard(d, v, backgroundMediaId: backgroundPhotoId, everyNetwork: everyNetwork))) {
@@ -1547,7 +1551,9 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
         final words = textCardText(post, t);
         return design == null ? hasEmphasis(words) : designedCardDrawsEmphasis(design, words);
       });
-  post = withCardEmphasis(post, marked: emphasisOnCard);
+  final emphasized = withCardEmphasis(post, marked: emphasisOnCard);
+  if (!identical(emphasized, post)) resolvedHere.clear();
+  post = emphasized;
   // 1.4.3: cards. The classic card's shape; a design draws at each
   // network's own.
   final cardShape = cardDesign == null ? c.textCardStyle.shape : TextCardShape.automatic;
@@ -1558,7 +1564,7 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
     if (adapter == null) continue;
     final target = post.targetFor(a.id)!;
     final d = adapter.descriptorForAccount(a);
-    var variant = resolver.resolve(post, withMentionDefault(target, a.platformId, settings), d, account: a);
+    var variant = resolvedHere[a.id] ?? resolver.resolve(post, withMentionDefault(target, a.platformId, settings), d, account: a);
     final issues = <ValidationIssue>[...variant.issues];
     // Image-only platforms, and stories, get the words as a NEFORUM text
     // card, rendered when the post is saved; preview and check a stand-in for
