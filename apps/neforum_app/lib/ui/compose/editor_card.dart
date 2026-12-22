@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/char_ring.dart';
+import '../../widgets/edit_menu.dart';
 import '../../widgets/layout.dart';
 import '../../widgets/media_thumb.dart';
 import '../../widgets/surfaces.dart';
@@ -30,6 +31,10 @@ import 'track_details_sheet.dart';
 bool mediaPerPart(ComposerState c, AppSettings settings) =>
     c.additionalParts.isNotEmpty && settings.threadMediaLayout == ThreadMediaLayout.perPart;
 
+/// What a phone keyboard may insert into the post (GIF search, stickers, its
+/// clipboard strip).
+const List<String> _keyboardImages = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
 /// The writing surface: optional title, content warning, the text itself,
 /// attachments and the formatting toolbar. Accepts dropped files.
 class EditorCard extends ConsumerStatefulWidget {
@@ -48,6 +53,7 @@ class _EditorCardState extends ConsumerState<EditorCard> {
   bool _showCw = false;
   bool _dragging = false;
   int _revision = -1;
+  late final _photoMenu = nfEditMenuWithPhoto(() => pastePhoto(context, ref));
 
   /// The Undo of the last "Clear post".
   _UndoOffer? _undo;
@@ -123,6 +129,7 @@ class _EditorCardState extends ConsumerState<EditorCard> {
                   child: TextField(
                     controller: _cw,
                     onChanged: notifier.setContentWarning,
+                    contextMenuBuilder: nfEditMenu,
                     style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     decoration: const InputDecoration(
                       hintText: 'Content warning (shown before the post, where supported)',
@@ -156,6 +163,7 @@ class _EditorCardState extends ConsumerState<EditorCard> {
               child: TextField(
                 controller: _title,
                 onChanged: notifier.setTitle,
+                contextMenuBuilder: nfEditMenu,
                 style: context.text.titleLarge?.copyWith(fontSize: 20),
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
@@ -184,6 +192,11 @@ class _EditorCardState extends ConsumerState<EditorCard> {
                   controller: _text,
                   focusNode: widget.focusNode,
                   onChanged: notifier.setText,
+                  contextMenuBuilder: _photoMenu,
+                  contentInsertionConfiguration: ContentInsertionConfiguration(
+                    allowedMimeTypes: _keyboardImages,
+                    onContentInserted: (content) => attachKeyboardImage(context, ref, content),
+                  ),
                   minLines: context.isCompact ? 5 : 7,
                   maxLines: null,
                   keyboardType: TextInputType.multiline,
@@ -657,6 +670,11 @@ class _PartEditor extends ConsumerWidget {
             controller: field.controller,
             focusNode: field.focus,
             onChanged: onChanged,
+            contextMenuBuilder: nfEditMenuWithPhoto(() => pastePhoto(context, ref, part: perPart ? index : 0)),
+            contentInsertionConfiguration: ContentInsertionConfiguration(
+              allowedMimeTypes: _keyboardImages,
+              onContentInserted: (content) => attachKeyboardImage(context, ref, content, part: perPart ? index : 0),
+            ),
             minLines: 2,
             maxLines: null,
             keyboardType: TextInputType.multiline,

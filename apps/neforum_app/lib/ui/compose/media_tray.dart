@@ -12,6 +12,7 @@ import '../../state/composer.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/edit_menu.dart';
 import '../../widgets/layout.dart';
 import '../../widgets/media_thumb.dart';
 import '../../widgets/surfaces.dart';
@@ -40,7 +41,15 @@ Future<MediaPick?> pickMediaFromPlatform(BuildContext context, MediaLibrary libr
   if (Env.isMobile) {
     final choice = await _askPhoneSource(context);
     if (choice == null || !context.mounted) return null;
-    sound = choice;
+    if (choice == _PhoneSource.paste) {
+      final pasted = await ClipboardMedia.readImage();
+      if (pasted == null) {
+        if (context.mounted) _noPhotoToPaste(context);
+        return null;
+      }
+      return _importPasted(pasted, library);
+    }
+    sound = choice == _PhoneSource.sound;
   }
   if (Env.isMobile && !sound) {
     final files = await ImagePicker().pickMultipleMedia(limit: 20);
@@ -86,9 +95,11 @@ Future<void> pickAndAttachMedia(BuildContext context, WidgetRef ref, {int part =
   }
 }
 
-/// Phones: photos and videos (the photo library) or a sound file (Files).
-/// True for sound, null when dismissed.
-Future<bool?> _askPhoneSource(BuildContext context) => showModalBottomSheet<bool>(
+enum _PhoneSource { library, paste, sound }
+
+/// Phones: photos and videos (the photo library), a copied photo, or a sound
+/// file (Files). Null when dismissed.
+Future<_PhoneSource?> _askPhoneSource(BuildContext context) => showModalBottomSheet<_PhoneSource>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -96,13 +107,18 @@ Future<bool?> _askPhoneSource(BuildContext context) => showModalBottomSheet<bool
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
             title: const Text('Photos and videos'),
-            onTap: () => Navigator.pop(context, false),
+            onTap: () => Navigator.pop(context, _PhoneSource.library),
+          ),
+          ListTile(
+            leading: const Icon(Icons.content_paste_rounded),
+            title: const Text(pastePhotoLabel),
+            onTap: () => Navigator.pop(context, _PhoneSource.paste),
           ),
           ListTile(
             leading: const Icon(Icons.audio_file_outlined),
             title: const Text('Sound file'),
             subtitle: const Text('MP3, M4A, WAV, FLAC, AIFF, Ogg'),
-            onTap: () => Navigator.pop(context, true),
+            onTap: () => Navigator.pop(context, _PhoneSource.sound),
           ),
           const SizedBox(height: Space.sm),
         ]),
@@ -130,33 +146,75 @@ Future<void> attachDroppedFiles(BuildContext context, WidgetRef ref, List<XFile>
   }
 }
 
+void _noPhotoToPaste(BuildContext context) => showToast(context, 'No photo to paste. Copy one first.', icon: Icons.info_outline_rounded);
+
+/// The pasted picture or photos, in the library.
+Future<MediaPick> _importPasted(PastedMedia pasted, MediaLibrary library) async {
+  final stamp = DateFormat('yyyy-MM-dd HH.mm.ss').format(DateTime.now());
+  final png = pasted.png;
+  final photos = [if (png != null) (bytes: png, mime: 'image/png'), ...pasted.photos];
+  final added = <MediaAttachment>[];
+  final rejected = <String>[];
+  for (final (i, photo) in photos.indexed) {
+    final ext = switch (photo.mime.split('/').last) { 'jpeg' || 'jpg' => 'jpg', final other => other };
+    final name = 'Pasted image $stamp${photos.length == 1 ? '' : ' ${i + 1}'}.$ext';
+    try {
+      added.add(await library.importBytes(photo.bytes, fileName: name, mimeHint: photo.mime));
+    } on UnsupportedMediaException {
+      rejected.add(name);
+    }
+  }
+  return (added: added, rejected: rejected);
+}
+
+/// "Paste photo" in a text field's menu on a phone, into thread part [part].
+Future<void> pastePhoto(BuildContext context, WidgetRef ref, {int part = 0}) async {
+  if (!await pasteMedia(context, ref, part: part) && context.mounted) _noPhotoToPaste(context);
+}
+
+/// Attaches a picture the phone's keyboard inserted (a GIF, a sticker, a
+/// photo from its clipboard strip) to thread part [part].
+Future<void> attachKeyboardImage(BuildContext context, WidgetRef ref, KeyboardInsertedContent content, {int part = 0}) async {
+  final bytes = content.data;
+  if (bytes == null || bytes.isEmpty) {
+    showToast(context, 'The keyboard sent no picture. Use Add media instead.', icon: Icons.info_outline_rounded);
+    return;
+  }
+  await _attachPasted(context, ref, PastedMedia(photos: [(bytes: bytes, mime: content.mimeType)]), part);
+}
+
 /// Ctrl+V / ⌘V in the composer: attaches a pasted picture (a screenshot,
 /// "Copy image" in a browser) or photos and videos copied in Explorer or
-/// Finder. Returns false when the clipboard holds none, so the paste goes on
-/// as text.
-Future<bool> pasteMedia(BuildContext context, WidgetRef ref) async {
+/// Finder to thread part [part]. Returns false when the clipboard holds none,
+/// so the paste goes on as text.
+Future<bool> pasteMedia(BuildContext context, WidgetRef ref, {int part = 0}) async {
   final pasted = await ClipboardMedia.readImage();
-  if (pasted == null) return false;
-  final library = ref.read(servicesProvider).media;
+  if (pasted == null || !context.mounted) return false;
   if (pasted.files.isNotEmpty) {
     final media = [
       for (final p in pasted.files)
         if (MediaLibrary.supportedExtensions.contains(p.split('.').last.toLowerCase())) p,
     ];
     if (media.isEmpty) return false;
-    if (!context.mounted) return true;
-    await attachDroppedFiles(context, ref, [for (final p in media) XFile(p)]);
+    await attachDroppedFiles(context, ref, [for (final p in media) XFile(p)], part: part);
     return true;
   }
-  final png = pasted.png;
-  if (png == null) return false;
+  await _attachPasted(context, ref, pasted, part);
+  return true;
+}
+
+Future<void> _attachPasted(BuildContext context, WidgetRef ref, PastedMedia pasted, int part) async {
+  final library = ref.read(servicesProvider).media;
+  final notifier = ref.read(composerProvider.notifier);
   try {
-    final stamp = DateFormat('yyyy-MM-dd HH.mm.ss').format(DateTime.now());
-    ref.read(composerProvider.notifier).addMedia([await library.importBytes(png, fileName: 'Pasted image $stamp.png', mimeHint: 'image/png')]);
+    final pick = await _importPasted(pasted, library);
+    notifier.addMedia(pick.added, part: part);
+    if (pick.rejected.isNotEmpty && context.mounted) {
+      showToast(context, '${pick.rejected.length} pasted file(s) skipped: not a photo NEFORUM can attach', icon: Icons.info_outline_rounded);
+    }
   } on Object catch (e) {
     if (context.mounted) showToast(context, 'Could not attach the pasted image: $e', icon: Icons.error_outline_rounded);
   }
-  return true;
 }
 
 /// Horizontal, reorderable strip of attachments with remove and alt-text

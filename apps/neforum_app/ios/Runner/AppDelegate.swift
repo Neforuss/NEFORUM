@@ -110,7 +110,8 @@ class NotificationAccessPlugin: NSObject, FlutterPlugin {
 
 /// "neforum/clipboard" on iOS (lib/platform/clipboard_media.dart): puts a
 /// hand-off photo on the pasteboard as PNG, so it can be pasted into another
-/// app's post editor. Answers true when it is there.
+/// app's post editor (answers true when it is there), and reads copied photos
+/// for "Paste photo".
 class ClipboardPlugin: NSObject, FlutterPlugin {
   static func register(in registry: FlutterPluginRegistry) {
     if let registrar = registry.registrar(forPlugin: "NeforumClipboard") {
@@ -140,6 +141,19 @@ class ClipboardPlugin: NSObject, FlutterPlugin {
       result(true)
       return
     }
+    if call.method == "readImage" {
+      // hasImages looks at the types only, so without a photo iOS asks
+      // nothing. Reading may show "Allow Paste" and waits for the answer.
+      guard UIPasteboard.general.hasImages else {
+        result(nil)
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let photos = ClipboardPlugin.readPhotos()
+        DispatchQueue.main.async { result(photos.isEmpty ? nil : ["photos": photos]) }
+      }
+      return
+    }
     guard call.method == "copyImage" else {
       result(FlutterMethodNotImplemented)
       return
@@ -151,6 +165,40 @@ class ClipboardPlugin: NSObject, FlutterPlugin {
     }
     UIPasteboard.general.setItems([[UTType.png.identifier: png]], options: [:])
     result(true)
+  }
+
+  /// The copied photos in their own format; anything else iOS can show (HEIC,
+  /// TIFF) as JPEG, which every network takes. Empty when the person did not
+  /// allow the paste. One photo is in memory twice at most, and 20 is what
+  /// Add media takes at once.
+  private static func readPhotos() -> [[String: Any]] {
+    let pasteboard = UIPasteboard.general
+    let kinds: [(UTType, String)] = [(.gif, "image/gif"), (.png, "image/png"), (.jpeg, "image/jpeg"), (.webP, "image/webp")]
+    var photos: [[String: Any]] = []
+    for index in 0..<min(pasteboard.numberOfItems, 20) {
+      autoreleasepool {
+        let item = IndexSet(integer: index)
+        for (type, mime) in kinds {
+          if let data = pasteboard.data(forPasteboardType: type.identifier, inItemSet: item)?.first, !data.isEmpty {
+            photos.append(["bytes": FlutterStandardTypedData(bytes: data), "mime": mime])
+            return
+          }
+        }
+        let types = pasteboard.types(forItemSet: item)?.first ?? []
+        for type in types where UTType(type)?.conforms(to: .image) == true {
+          if let data = pasteboard.data(forPasteboardType: type, inItemSet: item)?.first,
+             let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.95) {
+            photos.append(["bytes": FlutterStandardTypedData(bytes: jpeg), "mime": "image/jpeg"])
+            return
+          }
+        }
+      }
+    }
+    // Some apps copy a bare UIImage, which only the pasteboard can turn into data.
+    if photos.isEmpty, let jpeg = pasteboard.image?.jpegData(compressionQuality: 0.95) {
+      photos.append(["bytes": FlutterStandardTypedData(bytes: jpeg), "mime": "image/jpeg"])
+    }
+    return photos
   }
 }
 
