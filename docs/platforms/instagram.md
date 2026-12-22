@@ -129,7 +129,7 @@ With browser sign-in, NEFORUM exchanges the code (valid for 1 hour, usable once)
 
 Choose **Post**, **Story** or **Post + Story** on the Instagram preview in the composer, under the account's name. The highlighted choice is the one that goes out. NEFORUM remembers it for that account: your next new post starts with the same choice, on every device you sync. Posts you already wrote keep their own.
 
-A story has no caption field, and the API offers no link or post stickers. So when **Caption on photo** is on for Instagram, the story's photo gets your caption written on it too, in the story's 9:16 frame and the same style (1.4.1). **Write the caption on the Instagram story too** in Settings > Posting, or in the caption editor, switches this off.
+A story has no caption field, and the API offers no link or post stickers. So when text on photos is on for Instagram (**Edit photos** under the photos in the composer), the story's photos get that text too, in the story's 9:16 frame and the same style. **Write the caption on the Instagram story too** in Settings > Posting, or **Instagram story** in the photo editor, switches this off.
 
 ### Photos that don't fit are adjusted for you
 
