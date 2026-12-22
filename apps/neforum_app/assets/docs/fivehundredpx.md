@@ -1,15 +1,16 @@
 # 500px setup guide
 
-This guide adds 500px to NEFORUM. Each artwork post then goes to the 500px app on your phone, or opens 500px.com on a computer, with your title, description and keywords ready to copy, and you publish it.
+Finish each artwork post in 500px.
 
 ## Steps
 
-1. In NEFORUM, open **Accounts** and click **Add account**.
-2. Click **Art and portfolios** and choose **500px**.
-3. Optionally type a label, for example your 500px username.
-4. Click **Add 500px**.
+1. Open **Accounts > Add account > Art and portfolios** and choose **500px**.
+2. Add an optional label.
+3. Click **Add 500px**.
 
-## Steps: posting artwork
+## More help
+
+### Steps: posting artwork
 
 1. In the composer, turn on **Artwork** under **Post to** and select your 500px account.
 2. Add up to 30 photos, a title, the description and keywords as tags.
@@ -25,23 +26,21 @@ This guide adds 500px to NEFORUM. Each artwork post then goes to the 500px app o
 12. Click **Publish**.
 13. Back in NEFORUM, click **I posted it**.
 
-## How it works
+### How it works
 
-500px ended free API access on January 24, 2018, and existing keys stopped working on June 15, 2018. Its Lightroom publish plugin is discontinued too. NEFORUM therefore hands your photos to the 500px app, or opens the website, and you publish.
-
-- The post's title, text and tags go to each photo's title, description and keywords.
-- **Rating:** 500px has an NSFW switch per photo. NEFORUM reminds you to turn it on for Mature and Adult work.
+500px ended free API access on January 24, 2018, and existing keys stopped working on June 15, 2018. NEFORUM therefore hands your photos to the 500px app, or opens the website, and you publish.
+- **Rating:** 500px has an NSFW switch per photo.
 - **Ask not to train AI:** 500px has no such option, so this changes nothing here.
 - 500px only receives artwork. A post without **Artwork** turned on, or without a photo, shows an error and is not handed off.
 - 500px adds a watermark to uploads.
 
-## Limits
+### Limits
 
 - Up to 30 photos per upload.
-- Free (Basic) accounts get 60 uploads a month. Deleting a photo does not give an upload back.
-- 500px recommends JPEG. NEFORUM sends JPEG.
+- Free (Basic) accounts get 60 uploads a month.
+- 500px recommends JPEG.
 
-## Sources
+### Sources
 
 - 500px API: https://support.500px.com/hc/en-us/articles/360002435653-API
 - Upload limit for Basic accounts: https://support.500px.com/hc/en-us/articles/217175518-What-is-the-upload-limit-for-Basic-accounts

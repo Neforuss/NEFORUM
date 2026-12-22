@@ -1,6 +1,6 @@
 # BitChute setup guide
 
-This guide adds BitChute to NEFORUM by hand-off: NEFORUM prepares your title, description and tags, and you upload the video on bitchute.com. There is nothing to set up, no developer app and no sign-in.
+Finish publishing in BitChute.
 
 ## Steps
 
@@ -8,7 +8,9 @@ This guide adds BitChute to NEFORUM by hand-off: NEFORUM prepares your title, de
 2. Optionally type a label.
 3. Click **Add BitChute**.
 
-## Steps: When you publish
+## More help
+
+### Steps: When you publish
 
 1. Publish the post in NEFORUM. It opens <https://www.bitchute.com/> and puts your **description** on the clipboard.
 2. Sign in to BitChute if asked.
@@ -22,7 +24,7 @@ This guide adds BitChute to NEFORUM by hand-off: NEFORUM prepares your title, de
 10. Choose the content sensitivity.
 11. Publish.
 
-## How it works
+### How it works
 
 | Tier | What you need | Cost | Result |
 |---|---|---|---|
@@ -30,14 +32,12 @@ This guide adds BitChute to NEFORUM by hand-off: NEFORUM prepares your title, de
 
 Status as of October 2026.
 
-BitChute uploads only through its website: it has no upload API. NEFORUM prepares everything and you finish on bitchute.com.
+BitChute uploads only through its website: it has no upload API.
 
-**Shortcut:** BitChute can import your new YouTube videos by itself. Add your YouTube channel ID in BitChute's settings and ask BitChute support to verify it ("Automatically send your YouTube videos to BitChute" in BitChute's help). Then publishing to YouTube with NEFORUM also brings the video to BitChute.
+**Shortcut:** BitChute can import your new YouTube videos by itself.
 
-## Limits
+### Limits
 
-From the BitChute help centre:
-
-- Title up to **100** characters; description up to **3,000** (5,000 for members); up to **three** search hashtags. NEFORUM uses the first three of your tags.
+- Title up to **100** characters; description up to **3,000** (5,000 for members); up to **three** search hashtags.
 - Video formats: MOV, MP4, AVI, WMV, 3GP, OGG, WEBM, MKV, M4V. 16:9 is preferred.
 - A thumbnail is required.

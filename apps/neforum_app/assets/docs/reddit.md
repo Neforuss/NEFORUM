@@ -1,6 +1,6 @@
 # Reddit setup guide
 
-This guide connects Reddit, so NEFORUM posts for you with your own Reddit app, or opens Reddit's *Create post* page filled in for you to press **Post** (hand-off). Since November 2025 Reddit approves new API apps by hand, so if you don't have a working app yet, use hand-off.
+Without an approved Reddit app, use hand-off under More help.
 
 ## Steps
 
@@ -25,16 +25,16 @@ These steps set up "Your own API keys" (once, about 5 minutes).
 9. Press **Connect**. Your browser opens Reddit's consent page (a compact version on Android, iOS and macOS).
 10. Press **Allow**. NEFORUM shows `u/yourname`.
 
-## Steps: hand-off
+## More help
+
+### Steps: hand-off
 
 1. In NEFORUM: **Add account → Reddit → Hand-off**.
 2. Sign in to Reddit in your browser (or use the Reddit app on your phone).
 3. When you publish, check the title and text on Reddit's *Create post* page, and attach images or videos by hand on a computer.
 4. Press **Post**.
 
-## Ways to connect
-
-You pick one way when you add the account, and you can add the same Reddit account once for each.
+### Ways to connect
 
 | | **Your own API keys** (default) | **Hand-off** |
 |---|---|---|
@@ -46,79 +46,74 @@ You pick one way when you add the account, and you can add the same Reddit accou
 
 ### Status as of October 2026: API access needs approval
 
-- On **11 November 2025** Reddit closed self-service access to its Data API and introduced the **Responsible Builder Policy**. Anyone who wants *new* API access (developers, researchers, moderators) now has to ask Reddit for approval first. Reddit staff said they aim to answer most requests within 7 days. Developers report that requests from small and personal projects are often declined.
+- On **11 November 2025** Reddit closed self-service access to its Data API and introduced the **Responsible Builder Policy**. Anyone who wants *new* API access (developers, researchers, moderators) now has to ask Reddit for approval first. Reddit staff said they aim to answer most requests within 7 days.
 - **Apps that already existed keep working.** Reddit said current access is not affected for anyone acting within its policies.
-- Since then, developers report that **reddit.com/prefs/apps** often shows only the policy page, or seems to create an app that then doesn't work. NEFORUM can't check whether your app is approved. If the connection fails with "unauthorized" or HTTP 401/403, your app probably isn't approved.
+- Since then, developers report that **reddit.com/prefs/apps** often shows only the policy page, or seems to create an app that then doesn't work. If the connection fails with "unauthorized" or HTTP 401/403, your app probably isn't approved.
 - **If you don't have a working app, use Hand-off.** It needs no approval at all.
-- Approved apps keep the old terms: the API is free for non-commercial use, up to **100 requests per minute per client ID**. Reddit charges $0.24 per 1,000 calls only to apps that need more than that. Reddit's Data API terms forbid commercial use without its written approval, and forbid using Reddit data to train AI models.
+- Approved apps keep the old terms: the API is free for non-commercial use, up to **100 requests per minute per client ID**. Reddit charges $0.24 per 1,000 calls only to apps that need more than that.
 
 Each NEFORUM user registers their **own** client ID. That means you get your own 100 requests per minute instead of sharing them with every NEFORUM user. NEFORUM counts every post as one request (`reddit.requests_per_minute`). In reality an image post takes about 4 requests and a video about 6, so the counter is only a safety net.
 
-## How it works
+### How it works
 
 ### Permissions and storage
 
 NEFORUM asks for these permissions: `identity` (your username), `submit` (posting and commenting), `read`, `mysubreddits` (your communities, for choosing one), `flair` (post flair). It asks for a **permanent** sign-in (`duration=permanent`) so that it can renew the one-hour access token by itself.
-
-- The client ID, your username and the default subreddit are stored with the account settings.
-- The access token (valid for 1 hour) and the refresh token are stored in your device's secret store. NEFORUM renews the access token when it posts. Reddit's current rules for how long the refresh token lasts could not be read (see [How long each sign-in lasts](../sign-in-lifetimes.md)).
+- The access token (valid for 1 hour) and the refresh token are stored in your device's secret store. Reddit's current rules for how long the refresh token lasts could not be read (see [How long each sign-in lasts](../sign-in-lifetimes.md)).
 - Removing the account in NEFORUM revokes the refresh token at Reddit (`/api/v1/revoke_token`).
 - Every request identifies NEFORUM with a User-Agent of the form `<platform>:org.neforum.app:v0.1.0 (by /u/yourname)`, as Reddit's API rules require.
 
 ### What gets posted
 
 Every Reddit post goes to **one subreddit** and needs a **title**:
-
 - **Subreddit:** taken from the post's own setting, otherwise from the account's default. You can type `pics`, `r/pics` or `u/yourname` (your profile).
-- **Title:** up to 300 characters. If you leave it empty, NEFORUM uses the first line of your text.
+- **Title:** up to 300 characters.
 - **Text post:** the body is sent as Markdown, up to 40,000 characters. Reddit has no threads, so long text is never split.
-- **Link post:** used when the post has a link and no media. The link is the post. Your text (if any) is added as **your first comment**, because Reddit link posts have no body. Comments can hold up to 10,000 characters. If you don't want the comment, set the per-post option `bodyAsComment` to `false`.
-- **Image post:** 1 image. **Gallery:** 2 to 20 images. JPEG, PNG or GIF only (no WebP), 20 MB each. A gallery carries your text as its body. On a single-image post the text becomes the first comment. If a media post also has a link, the link is added to the text.
-- **Video post:** 1 MP4 or MOV video (Reddit Help says up to 1 GB and 15 minutes). Reddit needs a thumbnail. Set the per-post option `videoPoster` to the path of an image, or NEFORUM uploads a plain dark 16:9 image (PRAW, the popular Python library, does the same with its logo). Set `videogif: true` for a silent looping "GIF" video. You can't mix images and video in one post.
+- **Link post:** used when the post has a link and no media. Your text (if any) is added as **your first comment**, because Reddit link posts have no body. Comments can hold up to 10,000 characters. If you don't want the comment, set the per-post option `bodyAsComment` to `false`.
+- **Image post:** 1 image. **Gallery:** 2 to 20 images. JPEG, PNG or GIF only (no WebP), 20 MB each.
+- **Video post:** 1 MP4 or MOV video (Reddit Help says up to 1 GB and 15 minutes). Set the per-post option `videoPoster` to the path of an image, or NEFORUM uploads a plain dark 16:9 image (PRAW, the popular Python library, does the same with its logo). Set `videogif: true` for a silent looping "GIF" video.
 - **NSFW** is set when the post is marked sensitive. A **content warning** turns on Reddit's **spoiler** tag. The warning text itself is not sent.
 - **Per-post options:** `subreddit`, `flairId` (up to 36 characters), `flairText` (up to 64), `nsfw`, `spoiler`, `sendReplies` (default true), `resubmit` (default true, so the same link can go to several subreddits), `bodyAsComment`, `videoPoster`, `videogif`.
 - **Alt text:** the Reddit API has no alt-text field, so image descriptions are not sent.
-- **Scheduling:** the Data API cannot schedule posts. NEFORUM keeps the schedule itself, so your device has to be on and online at posting time.
+- **Scheduling:** the Data API cannot schedule posts.
 
 ### Image and video uploads
 
-Reddit has no documented upload endpoint, so NEFORUM uses the same flow that PRAW and Infinity for Reddit use:
-
 1. `POST /api/media/asset.json` gets an upload slot.
+
 2. The file goes to Reddit's Amazon S3 bucket, with every field of the slot in order and the file last.
+
 3. `POST /api/submit` with `kind=image` or `kind=video`, or `POST /api/submit_gallery_post.json` for galleries.
+
 4. For image and video posts Reddit only reports the new post on a WebSocket once processing is done. NEFORUM waits up to 90 seconds. If the WebSocket fails, the post was most likely still created, and NEFORUM links to your *Submitted* page instead of the post itself.
 
 ### Hand-off
 
-NEFORUM opens `https://www.reddit.com/r/<subreddit>/submit?title=…&text=…`, or `?title=…&url=…` for link posts. Without a subreddit it opens `https://www.reddit.com/submit?…` and you pick the community there. Your text is always copied to the clipboard as well.
-
-- **Android:** with images or video, the share sheet hands the files to the Reddit app (`com.reddit.frontpage`). The title and text are on the clipboard.
+NEFORUM opens `https://www.reddit.com/r/<subreddit>/submit?title=…&text=…`, or `?title=…&url=…` for link posts. Without a subreddit it opens `https://www.reddit.com/submit?…` and you pick the community there.
+- **Android:** with images or video, the share sheet hands the files to the Reddit app (`com.reddit.frontpage`).
 - **iOS:** Reddit's app claims `reddit.com/submit` links, so the composer opens in the app when it's installed and in Safari otherwise.
-- **Windows / macOS:** the browser composer. Attach images and videos by hand.
-- You have to be signed in to Reddit in the browser, or you land on the login page first.
+- **Windows / macOS:** the browser composer.
 
-## Limits
+### Limits
 
 - **New API apps need Reddit's approval** (see *Ways to connect*). Without one, only hand-off works.
-- The image/video upload flow and the gallery endpoint are **undocumented**. Reddit could change them without notice.
-- Prefilling the **body** through `?text=` on the submit page couldn't be verified (Reddit's pages block automated checks). The link (`?url=`) and title prefills are verified. If the body is missing, paste it from the clipboard.
+- The image/video upload flow and the gallery endpoint are **undocumented**.
+- Prefilling the **body** through `?text=` on the submit page couldn't be verified (Reddit's pages block automated checks). The link (`?url=`) and title prefills are verified.
 - That `http://127.0.0.1:52771/callback` is accepted as a redirect uri is based on Reddit's documentation that installed apps may use "an arbitrary URI". Only `http://localhost:8080` has been confirmed by others. If Reddit refuses it, tell us.
 - That profile posts use `u_yourname` as the subreddit is common practice, but Reddit doesn't document it.
 - The image (20 MB) and video (1 GB, 15 minutes) limits come from Reddit Help pages that couldn't be read directly.
 - NEFORUM can't check the subreddit's rules (required flair, banned domains) before posting.
 - NEFORUM loads each file into memory to upload it, so very large videos may fail on phones.
-- Polls, crossposts, inline images inside text posts and editing posts are not supported.
 
-## Troubleshooting
+### Troubleshooting
 
-- **"you are doing that too much. try again in N minutes"**: Reddit's anti-spam limit, which is common for new or low-karma accounts. NEFORUM reports it as a quota problem and retries after the time Reddit gives.
+- **"you are doing that too much. try again in N minutes"**: Reddit's anti-spam limit, which is common for new or low-karma accounts.
 - **Rate limit (HTTP 429):** more than 100 requests in a minute from your app. NEFORUM waits for the reset time Reddit reports (`X-Ratelimit-Reset`).
-- **SUBREDDIT_NOTALLOWED / NO_SELFS / NO_LINKS / flair required / title rules:** the subreddit's own rules. Fix the post, for example by adding a flair id or choosing another community.
-- **CAPTCHA:** Reddit sometimes asks new accounts to solve a CAPTCHA. The API can't do that, so post that one through hand-off.
-- **HTTP 401 / 403:** the sign-in expired or was revoked, the account is suspended, or your app isn't (or is no longer) approved. Reconnect. If that fails, use hand-off.
+- **SUBREDDIT_NOTALLOWED / NO_SELFS / NO_LINKS / flair required / title rules:** the subreddit's own rules.
+- **CAPTCHA:** Reddit sometimes asks new accounts to solve a CAPTCHA.
+- **HTTP 401 / 403:** the sign-in expired or was revoked, the account is suspended, or your app isn't (or is no longer) approved. If that fails, use hand-off.
 
-## Sources
+### Sources
 
 - https://www.reddit.com/dev/api/oauth (endpoint reference: `/api/submit`, `/api/comment`, scopes)
 - https://github.com/reddit-archive/reddit/wiki/OAuth2 (authorize, token, refresh and revoke)

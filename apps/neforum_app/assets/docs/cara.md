@@ -1,15 +1,16 @@
 # Cara setup guide
 
-This guide adds Cara to NEFORUM. Each artwork post then goes to the Cara app on your phone, or opens cara.app on a computer, with your text ready to paste, and you post it.
+Finish each artwork post in Cara.
 
 ## Steps
 
-1. In NEFORUM, open **Accounts** and click **Add account**.
-2. Click **Art and portfolios** and choose **Cara**.
-3. Optionally type a label, for example your Cara username.
-4. Click **Add Cara**.
+1. Open **Accounts > Add account > Art and portfolios** and choose **Cara**.
+2. Add an optional label.
+3. Click **Add Cara**.
 
-## Steps: posting artwork
+## More help
+
+### Steps: posting artwork
 
 1. In the composer, turn on **Artwork** under **Post to** and select your Cara account.
 2. Add your images and the post text (up to 1,200 characters). Tags go into the text as hashtags.
@@ -25,11 +26,9 @@ This guide adds Cara to NEFORUM. Each artwork post then goes to the Cara app on 
 11. Click **Post**.
 12. Back in NEFORUM, click **I posted it**.
 
-## How it works
+### How it works
 
 Cara has no API: no developer program, no OAuth, no keys and no app passwords. Its site refuses programs that are not a browser, and it has fought large scrapes of its artists' work. NEFORUM never automates it: you post from the Cara app or from cara.app.
-
-- Cara has no title field. The post's text is the post, with the tags added as hashtags.
 - **Rating:** Cara does not host NSFW work. NEFORUM refuses Adult artwork for Cara and shows a warning for Mature artwork.
 - **Made with AI:** Cara's terms keep AI-generated work out of portfolios and ask for an AI label elsewhere. NEFORUM shows a warning and tells you to leave **Add to Portfolio** off.
 - **Ask not to train AI:** Cara adds NoAI tags by default and offers Glaze, so there is nothing to set.
@@ -37,13 +36,13 @@ Cara has no API: no developer program, no OAuth, no keys and no app passwords. I
 - Cara cannot change the images of a post afterwards, only its text.
 - Albums can only be edited in a desktop browser.
 
-## Limits
+### Limits
 
 - Post text: up to 1,200 characters.
-- Images and GIFs (animated GIF covers are in beta). Videos only as YouTube or Sketchfab embeds, added on Cara itself.
+- Videos only as YouTube or Sketchfab embeds, added on Cara itself.
 - Cara publishes no file size or image limit. One app review reports 10 images per post (unverified), so NEFORUM hands over up to 10.
 
-## Sources
+### Sources
 
 - Cara FAQ: https://blog.cara.app/blog/faq
 - Cara app features: https://blog.cara.app/blog/caras-app-features

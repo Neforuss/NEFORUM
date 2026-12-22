@@ -1,6 +1,6 @@
 # pixiv setup guide
 
-This guide adds pixiv to NEFORUM. Each artwork post then opens pixiv's illustration upload page, or goes to the pixiv app on your phone, with your title, caption and tags ready to copy, and you post it.
+Finish each artwork post in pixiv.
 
 ## Steps
 
@@ -9,7 +9,9 @@ This guide adds pixiv to NEFORUM. Each artwork post then opens pixiv's illustrat
 3. Optionally type a label, for example your pixiv name.
 4. Click **Add pixiv**.
 
-## Steps: posting artwork
+## More help
+
+### Steps: posting artwork
 
 1. In the composer, turn on **Artwork** under **Post to** and select your pixiv account.
 2. Add your images (in page order), a title, the caption and up to 10 tags.
@@ -28,11 +30,10 @@ This guide adds pixiv to NEFORUM. Each artwork post then opens pixiv's illustrat
 12. Click **Post**.
 13. Back in NEFORUM, click **I posted it**.
 
-## How it works
+### How it works
 
-pixiv publishes no developer program, registration or documentation. Its only API is the private one of its own app, which some community libraries reverse-engineer. pixiv's terms (Article 14) forbid loads beyond normal use, mechanically performing large numbers of actions in a short time, and posting the same work through several accounts. NEFORUM therefore prepares the upload and you press Post.
-
-- The post's **title** becomes the work's title. Without one, NEFORUM uses the first line of the text.
+Its only API is the private one of its own app, which some community libraries reverse-engineer. pixiv's terms (Article 14) forbid loads beyond normal use, mechanically performing large numbers of actions in a short time, and posting the same work through several accounts.
+- The post's **title** becomes the work's title.
 - The post's text is the caption, and its tags are the work's tags (NEFORUM hands over the first 10).
 - **Rating:** pixiv's age restrictions are All ages, R-18 and R-18G, chosen by you. Since November 2024 all-ages work has a checkbox for slightly sexual content.
 - **Made with AI:** pixiv asks you to mark work as AI-generated when AI made all or most of it.
@@ -41,17 +42,15 @@ pixiv publishes no developer program, registration or documentation. Its only AP
 - Post only your own work, from one account.
 - For manga, use <https://www.pixiv.net/manga/create> instead. Ugoira (animation) uses <https://www.pixiv.net/ugoira/create>.
 - In the pixiv app: **My Page** > **Post a work** > **Illustration** or **Manga**, then tags, age restriction and **Post**.
-- With the NEFORUM browser extension on a computer, the extension adds the files, title, caption and tags where it finds the fields. You do the remaining steps.
 
-## Limits
+### Limits
 
-- JPEG, PNG or GIF. Animated GIFs are not accepted: pixiv uses Ugoira for animation.
 - Up to 32 MB per image and 200 MB per post. NEFORUM shows an error above 200 MB.
 - pixiv states no limit on images per post. NEFORUM hands over up to 100.
 - Recommended manga page size: about 1700 x 2400 pixels.
 - Tags: up to 10 per work, 30 characters each (figures from pixiv Encyclopedia).
 
-## Sources
+### Sources
 
 - Posting illustrations: https://www.pixiv.help/hc/en-us/articles/235584588-How-can-I-post-illustrations-on-pixiv
 - Posting manga: https://help.pixiv.digital/hc/en-us/articles/235583948-How-do-I-post-manga-to-pixiv-

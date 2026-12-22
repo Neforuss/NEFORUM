@@ -33,7 +33,7 @@ class _TierPickerState extends State<TierPicker> {
     final nf = context.nf;
     final d = widget.descriptor;
     final tiers = _order.where(d.supportsTier).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return SelectionArea(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final t in tiers) ...[
         NfCard(
           selected: _tier == t,
@@ -85,7 +85,7 @@ class _TierPickerState extends State<TierPicker> {
         alignment: Alignment.centerRight,
         child: PrimaryAction(label: 'Continue', icon: Icons.arrow_forward_rounded, onPressed: () => widget.onPick(_tier)),
       ),
-    ]);
+    ]));
   }
 
   static String _window(Duration w) {

@@ -1,15 +1,16 @@
 # Itaku setup guide
 
-This guide adds Itaku to NEFORUM. Each artwork post then opens Itaku's upload page with your title, description, tags and content warning ready to copy, and you submit it.
+Finish each artwork post in Itaku.
 
 ## Steps
 
-1. In NEFORUM, open **Accounts** and click **Add account**.
-2. Click **Art and portfolios** and choose **Itaku**.
-3. Optionally type a label, for example your Itaku username.
-4. Click **Add Itaku**.
+1. Open **Accounts > Add account > Art and portfolios** and choose **Itaku**.
+2. Add an optional label.
+3. Click **Add Itaku**.
 
-## Steps: posting artwork
+## More help
+
+### Steps: posting artwork
 
 1. In the composer, turn on **Artwork** under **Post to** and select your Itaku account.
 2. Add your images or one video, a title (up to 100 characters), the description and at least 5 tags.
@@ -31,21 +32,17 @@ This guide adds Itaku to NEFORUM. Each artwork post then opens Itaku's upload pa
 12. Click **Submit** and confirm Itaku's maturity check.
 13. Back in NEFORUM, click **I posted it**.
 
-## How it works
+### How it works
 
-Itaku has no public API documentation, developer program or way for users to get a token. Its web app talks to an internal API with the browser's own sign-in, which is not offered to other programs. NEFORUM therefore prepares the upload and you press Submit.
-
-- The post's **title** becomes the title. Without one, NEFORUM uses the first line of the text.
-- The post's text is the description, and its tags are the image's tags.
-- **Rating:** Itaku allows NSFW work with a rating. Use Questionable for work that is not explicit but not quite SFW, including clothed fetish content.
+Itaku has no public API documentation, developer program or way for users to get a token.
+- The post's **title** becomes the title.
+- **Rating:** Itaku allows NSFW work with a rating.
 - **Made with AI:** AI-generated images are not allowed in Itaku's feed or public gallery; AI may only serve as a reference for a full redraw. NEFORUM refuses AI-made artwork for Itaku.
 - **Ask not to train AI:** Itaku's form has no such option, so this changes nothing here.
 - Itaku only receives artwork. A post without **Artwork** turned on, or without an image or video, shows an error and is not handed off.
 - **Add to feed** is on by default. Visibility can be public, profile only or unlisted.
-- Itaku has no phone app; it is a website that works in a phone's browser.
-- With the NEFORUM browser extension on a computer, the extension adds the files, title, description and tags where it finds the fields. You do the remaining steps.
 
-## Limits
+### Limits
 
 - Images: up to 10 MB each on free accounts. Supporters can upload more (30 MB at the first tier, up to 100 MB at the top tier).
 - Several images: up to 100 per upload, 250 MB together (1 GB for supporters).
@@ -54,12 +51,12 @@ Itaku has no public API documentation, developer program or way for users to get
 - At least 5 tags per image.
 - Itaku refuses uploads for a while when an account posts too many images in a short time.
 
-## Troubleshooting
+### Troubleshooting
 
 - **"Itaku needs at least 5 tags":** add tags in NEFORUM, or add them on Itaku before you submit.
 - **Rate limited for posting too many images:** wait a while before the next upload.
 
-## Sources
+### Sources
 
 - Galleries help: https://itaku.ee/help/galleries
 - Rules: https://itaku.ee/help/rules

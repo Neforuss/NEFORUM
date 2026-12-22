@@ -1,6 +1,6 @@
 # Instagram setup guide
 
-This guide connects Instagram to NEFORUM in one of two ways: hand-off works with any account, **personal included**, and you tap **Share** in Instagram; your own API keys let NEFORUM post for you, but only to a **professional** account. You can add the same Instagram account twice, once per way.
+Hand-off works for personal accounts too. Automatic posting requires a professional account.
 
 ## Steps
 
@@ -14,7 +14,9 @@ There is nothing to set up for hand-off.
 4. Long-press the caption box and tap **Paste**.
 5. Tap **Share**.
 
-## Steps: Your own API keys (professional accounts)
+## More help
+
+### Steps: Your own API keys (professional accounts)
 
 ### Before you start
 
@@ -63,7 +65,7 @@ There is nothing to set up for hand-off.
     - Leave the app ID, secret and redirect fields empty.
 17. Press **Connect**. NEFORUM checks the token with `GET /me?fields=user_id,username,...` and refuses personal accounts with a hint. A professional account connects straight away.
 
-## Steps: Browser sign-in instead of a token
+### Steps: Browser sign-in instead of a token
 
 Use these instead of steps 14 to 17 if you prefer not to copy a token.
 
@@ -85,10 +87,9 @@ Use these instead of steps 14 to 17 if you prefer not to copy a token.
 8. Instagram sends your browser to `https://localhost:52771/callback?code=...#_`. That page **will not load**, which is expected. Copy the **whole address** from the address bar.
 9. Paste it into NEFORUM. This works on phones too.
 
-## How it works
+### How it works
 
 *Last checked against Meta's developer documentation (the new `developers.facebook.com/documentation` pages and their `llms.txt` index) on 11 October 2026, and against Meta's App Dashboard during a real setup on the same day. NEFORUM uses the "Instagram API with Instagram Login" on `graph.instagram.com`, Graph API v25.0.*
-
 | | Hand-off (default) | Your own API keys |
 |---|---|---|
 | Account type | Any account, **personal included** | **Professional only** (Business or Creator) |
@@ -100,24 +101,22 @@ Use these instead of steps 14 to 17 if you prefer not to copy a token.
 
 **Personal accounts cannot post through any official API.** The old Basic Display API, which worked with personal accounts but could never publish, was shut down on 4 December 2024. For personal accounts use Hand-off, or switch the account to professional: it is free and takes a minute in the Instagram app.
 
-**A free Meta developer account and your own Meta app.** NEFORUM is open source, so it cannot ship a secret app key; everyone uses their own app. Standard Access, which every new app gets, covers accounts you own or manage and have added to your app in the App Dashboard (Business Login page). App Review is "Not required" when "My app is only for a business I own or manage" (App Review page).
+**A free Meta developer account and your own Meta app.** NEFORUM is open source, so it cannot ship a secret app key; everyone uses their own app. App Review is "Not required" when "My app is only for a business I own or manage" (App Review page).
 
 **Why a media host.** Instagram does not take photo uploads: "the media must be hosted on a publicly accessible server at the time of the attempt." Every Instagram post needs a photo or video, so NEFORUM turns a text-only post into a text card (an image of your words), and that image goes through the host too. Without a host the composer says "Instagram needs a public media host (Settings → Media hosting)". NEFORUM uploads each file to your host just before posting and deletes it right after, where the host allows it.
 
 ### Tokens
 
-"Access tokens from the App Dashboard are long-lived and are valid for 60 days" (get-started guide). Instagram does not tell NEFORUM how old a pasted token is, so NEFORUM renews it with `GET /refresh_access_token?grant_type=ig_refresh_token` the first time it publishes after the token is a day old (Meta only refreshes tokens that are at least 24 hours old and not expired). From then on it knows the expiry date and renews about once a week. No app secret is needed for any of this.
+"Access tokens from the App Dashboard are long-lived and are valid for 60 days" (get-started guide). Instagram does not tell NEFORUM how old a pasted token is, so NEFORUM renews it with `GET /refresh_access_token?grant_type=ig_refresh_token` the first time it publishes after the token is a day old (Meta only refreshes tokens that are at least 24 hours old and not expired). No app secret is needed for any of this.
 
-With browser sign-in, NEFORUM exchanges the code (valid for 1 hour, usable once) for a short-lived token (`POST https://api.instagram.com/oauth/access_token`), swaps that for a 60-day token (`GET /access_token?grant_type=ig_exchange_token`, needs the app secret) and renews it when it posts, about once a week. Your app secret is used only while connecting and is not stored. "Tokens that have not been refreshed in 60 days will expire and can no longer be refreshed": the 60 days run from the last renewal, so with a weekly renewal the token ends about 53 to 60 days after your last post. Then connect again. Until NEFORUM first renews a pasted token, it knows only that it ends within 60 days.
+With browser sign-in, NEFORUM exchanges the code (valid for 1 hour, usable once) for a short-lived token (`POST https://api.instagram.com/oauth/access_token`), swaps that for a 60-day token (`GET /access_token?grant_type=ig_exchange_token`, needs the app secret) and renews it when it posts, about once a week. Your app secret is used only while connecting and is not stored. "Tokens that have not been refreshed in 60 days will expire and can no longer be refreshed": the 60 days run from the last renewal, so with a weekly renewal the token ends about 53 to 60 days after your last post. Until NEFORUM first renews a pasted token, it knows only that it ends within 60 days.
 
 ### Hand-off
 
-- Instagram ignores any caption that arrives through the share sheet, on both Android and iOS. That is why the caption goes on the clipboard instead. On iOS, Instagram may ask "Allow Paste?" the first time.
-- Instagram has no web link that opens a pre-filled post, so there is no "web intent" for Instagram.
 - Some phones share only the first file when you hand over several at once. If only one arrives, add the rest from your gallery inside Instagram.
-- Long posts cannot be split into a thread. Instagram has no threads.
+- Long posts cannot be split into a thread.
 
-## What gets posted
+### What gets posted
 
 | Your post | Instagram post |
 |---|---|
@@ -127,45 +126,40 @@ With browser sign-in, NEFORUM exchanges the code (valid for 1 hour, usable once)
 | Story | Story with one photo or video. Stories have no caption and no alt text via the API |
 | Post + Story | The feed post with your caption, and the same photos or videos as a story on the same account |
 
-Choose **Post**, **Story** or **Post + Story** on the Instagram preview in the composer, under the account's name. The highlighted choice is the one that goes out. NEFORUM remembers it for that account: your next new post starts with the same choice, on every device you sync. Posts you already wrote keep their own.
+Choose **Post**, **Story** or **Post + Story** on the Instagram preview in the composer, under the account's name.
 
-A story has no caption field, and the API offers no link or post stickers. So when **Caption on photo** is on for Instagram, the story's photo gets your caption written on it too, in the story's 9:16 frame and the same style (1.4.1). **Write the caption on the Instagram story too** in Settings > Posting, or in the caption editor, switches this off.
+So when **Caption on photo** is on for Instagram, the story's photo gets your caption written on it too, in the story's 9:16 frame and the same style (1.4.1). **Write the caption on the Instagram story too** in Settings > Posting, or in the caption editor, switches this off.
 
 ### Photos that don't fit are adjusted for you
 
 A photo outside 4:5 to 1.91:1 (a 3:4 phone photo, a tall screenshot, a panorama), a PNG or WebP, or a file over 8 MB does not stop the post. When you save or post, NEFORUM makes an adjusted copy for Instagram only; every other network gets your photo as it is:
-
 - **Add borders** (the default): the whole photo stays, on a soft blur of its own colours, widened to 4:5 or heightened to 1.91:1.
 - **Crop it to fit**: the edges are cut, keeping the middle.
 - **Never change my photos**: Instagram shows the error and you replace the photo yourself.
 
 Choose under **Settings > Posting > When a photo does not fit a network**. The composer says what will happen ("art.jpg will be given borders to 4:5 for Instagram"). The copy is a JPEG within 8 MB and keeps the photo's alt text. Videos are never changed; a HEIC photo cannot be read, so convert it to JPEG first.
 
-**GIFs become videos.** Instagram's API takes no GIF. When you save or post, NEFORUM turns an animated GIF into an MP4 video (H.264, 30 frames a second, a silent sound track) that keeps the GIF's own timing and plays it over until the video lasts at least 5 seconds (at most 60). It is fitted to the frame the way photos are: 4:5 in the feed, 9:16 in a story when **Fill the whole frame** is on for Instagram. A single GIF goes out as a Reel, a GIF in a carousel as a video item, and a GIF in a story as a video story. The composer says "party.gif plays as a video on Instagram". A GIF that does not move becomes a JPEG like any photo. On a device that cannot make videos (Linux, or a Windows N edition without the Media Feature Pack), an animated GIF goes as a still picture of its first frame, and the composer says so. With **Never change my photos**, a GIF stops the post. Hand-off hands the GIF itself to the Instagram app. NEFORUM also makes adjusted copies for other networks' limits: Threads (1:10 to 10:1), Telegram (width + height up to 10000), LinkedIn (under 36 million pixels), X (photos up to 5 MB) and file types a network refuses.
+**GIFs become videos.** Instagram's API takes no GIF. When you save or post, NEFORUM turns an animated GIF into an MP4 video (H.264, 30 frames a second, a silent sound track) that keeps the GIF's own timing and plays it over until the video lasts at least 5 seconds (at most 60). It is fitted to the frame the way photos are: 4:5 in the feed, 9:16 in a story when **Fill the whole frame** is on for Instagram. On a device that cannot make videos (Linux, or a Windows N edition without the Media Feature Pack), an animated GIF goes as a still picture of its first frame, and the composer says so. With **Never change my photos**, a GIF stops the post. NEFORUM also makes adjusted copies for other networks' limits: Threads (1:10 to 10:1), Telegram (width + height up to 10000), LinkedIn (under 36 million pixels), X (photos up to 5 MB) and file types a network refuses.
 
 Hand-off posts go through the Instagram app, which crops by itself, so only file types it cannot open are converted there.
 
-## Limits
+### Limits
 
-NEFORUM checks these before posting. All numbers are from the IG User Media reference, the content publishing guide and the error-code reference:
-
-- Caption: 2,200 characters, at most 30 hashtags and 20 @mentions. Links in captions are not clickable.
+- Caption: 2,200 characters, at most 30 hashtags and 20 @mentions.
 - Photos: "JPEG is the only image format supported" (PNG/GIF/WebP are refused; MPO and JPS too), up to 8 MB, aspect ratio between 4:5 and 1.91:1, 320 to 1440 px wide (others are scaled).
 - Alt text: up to 1,000 characters, single photos and carousel photos only ("Reels and stories are not supported").
 - Reels: MOV or MP4, 3 seconds to 15 minutes, up to 300 MB, 23–60 fps, at most 1920 px wide, 9:16 recommended.
 - Story videos: 3 to 60 seconds, up to 100 MB.
 - Carousels: 2 to 10 items, photos and videos mixed; "Carousels count as a single post".
-- Publishing quota: see "Where Meta's documentation disagrees".
 
 ### Known limitations
 
 - **No scheduling on Instagram's side.** NEFORUM keeps scheduled posts itself and publishes at the chosen time. Instagram's upload containers expire after 24 hours, so NEFORUM sends nothing to Instagram early.
-- **Video processing takes time.** NEFORUM checks the status for about five minutes ("once per minute, for no more than 5 minutes"). Long Reels can take longer. If they do, the post fails with a "still processing" message and you can retry.
+- **Video processing takes time.** NEFORUM checks the status for about five minutes ("once per minute, for no more than 5 minutes"). If they do, the post fails with a "still processing" message and you can retry.
 - Not supported yet: tagging people or products, locations, collaborators, music, cover images for Reels, trial Reels, and resumable video uploads (`rupload.facebook.com`, which Meta only offers to apps using Facebook Login for Business).
-- If you ever let *other* people's accounts use your Meta app, Meta requires App Review and Business Verification (Advanced Access). NEFORUM is built for everyone to use their own app.
-- Hand-off for stories with stickers, or Android/iOS "Add to Story" deep links, need a Facebook App ID and are not used. The normal share sheet still offers Story.
+- If you ever let *other* people's accounts use your Meta app, Meta requires App Review and Business Verification (Advanced Access).
 
-## Troubleshooting
+### Troubleshooting
 
 | What you see | What it means and what to do |
 |---|---|
@@ -188,15 +182,15 @@ NEFORUM checks these before posting. All numbers are from the IG User Media refe
 | Other people do not see your posts | Meta's general App modes rule is that data created by an app in Development mode "can only be seen by role users". If that happens, **Publish** the app (left menu). As of October 2026 the only required item was a **Privacy policy URL**; an app icon and a data deletion URL were optional. You can enter NEFORUM's, `https://neforus.com/neforum/privacy/`, or your own: see [A privacy policy URL for your Meta app](../meta-privacy-policy.md). |
 | Everything stopped after months of silence | Meta marks an app **Inactive** after 90 days with no logins, API calls or webhooks and invalidates its tokens. An admin must first restore the app in the App Dashboard, then reconnect. Permissions removed for disuse need approving again. |
 
-## Where Meta's documentation disagrees
+### Where Meta's documentation disagrees
 
 - **Posts per 24 hours.** The content publishing guide's overview says "Instagram accounts are limited to 100 API-published posts within a 24-hour moving period". The carousel section of the same guide says "50 published posts within a 24-hour period", and the `content_publishing_limit` reference gives `quota_total` as "currently `50`". NEFORUM's own counter allows 100; if Instagram's real limit is lower, Instagram answers with error 9 / 2207042, which NEFORUM reports as a quota problem (fall back to Hand-off, or wait a day).
-- **App type.** The App Dashboard page calls the use case *Manage messaging and content on Instagram* (the dashboard itself showed *Manage messaging & content on Instagram* in October 2026); the get-started guide says to "select Business during the creation process". Both work for NEFORUM.
-- **Where the token button lives.** The get-started guide says *Instagram > API setup with Instagram business login > Generate token*; the App Dashboard guide calls the page *API setup with Instagram Login* and the section *Generate access tokens*. Same screen, different dashboard generations.
+- **App type.** The App Dashboard page calls the use case *Manage messaging and content on Instagram* (the dashboard itself showed *Manage messaging & content on Instagram* in October 2026); the get-started guide says to "select Business during the creation process".
+- **Where the token button lives.** The get-started guide says *Instagram > API setup with Instagram business login > Generate token*; the App Dashboard guide calls the page *API setup with Instagram Login* and the section *Generate access tokens*.
 - **Adding your account.** Meta's guides describe adding the account with **Add account** under *Generate access tokens*. In October 2026 the dashboard instead asked for the Instagram Tester role first (steps 9 to 11), and the account then appeared by itself.
-- **Error 36001 / 2207005** ("unsupported image format"): the reference lists a fix about permissions and token expiry, which looks like a copy error. NEFORUM treats it as a format problem (convert to JPEG).
+- **Error 36001 / 2207005** ("unsupported image format"): the reference lists a fix about permissions and token expiry, which looks like a copy error.
 
-## Sources
+### Sources
 
 New LLM-oriented pages (index: <https://developers.facebook.com/documentation/instagram-platform/llms.txt>):
 

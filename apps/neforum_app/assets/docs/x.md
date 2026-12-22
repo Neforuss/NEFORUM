@@ -1,6 +1,6 @@
 # X (Twitter) setup guide
 
-This guide connects X, so NEFORUM posts for you (threads and media included) with your own X developer app, or opens the X composer with your text filled in for you to press **Post** (hand-off). Posts through your app are paid from your own X credits; hand-off is free.
+API posts spend your X credits. Hand-off is free.
 
 ## Steps
 
@@ -30,7 +30,9 @@ These steps set up your own X app (once, about 10 minutes).
 
 On more than one device, turn on **Settings > Sync**: it carries the renewed sign-in to your other devices. Without Sync the browser sign-in stays connected on only one device. The four keys in the next section work on several devices, but **X stops accepting them on 31 January 2027**.
 
-## Steps: stay connected on several devices (OAuth 1.0a keys)
+## More help
+
+### Steps: stay connected on several devices (OAuth 1.0a keys)
 
 Every device can use the same four keys, until **31 January 2027**, when X stops accepting OAuth 1.0a (see *Why OAuth 1.0a keys* below). NEFORUM warns you, and you reconnect by browser sign-in before then. NEFORUM does not use X's token exchange.
 
@@ -48,7 +50,7 @@ Every device can use the same four keys, until **31 January 2027**, when X stops
 7. Press **Connect**. No browser opens. NEFORUM checks the keys by reading your profile with them, and refuses keys that X reports as read-only.
 8. On every other device, paste the same four keys, or copy the account with **Settings → Move to another device**. It stays connected on all of them.
 
-## Steps: hand-off
+### Steps: hand-off
 
 1. In NEFORUM: **Add account → X → Hand-off**.
 2. When you publish, check the text in the X composer NEFORUM opens.
@@ -56,10 +58,9 @@ Every device can use the same four keys, until **31 January 2027**, when X stops
 3. Press **Post**.
 4. For a thread, reply to your post and paste each following part from the clipboard.
 
-## Ways to connect
+### Ways to connect
 
 You can add the same X account twice, once for each way.
-
 | | **Your own API keys** (default) | **Hand-off** |
 |---|---|---|
 | What happens | NEFORUM posts for you, threads and media included, even when it runs on a schedule | NEFORUM opens the X composer with your text filled in, and you press **Post** |
@@ -72,12 +73,12 @@ You can add the same X account twice, once for each way.
 
 - **No free tier for new developers.** On 6 February 2026 X closed its Free API tier to new sign-ups and moved everyone to **pay-per-use** credits. Developers who were still using the old Free tier got a one-time $10 voucher and were moved over too. The old Basic plan ($200 a month) was closed to new sign-ups and has been migrated to pay-per-use since 1 June 2026.
 - **Prices** (from X's pricing page): creating a post costs $0.015 per request, and a post containing a URL costs $0.20. You are only billed for requests that succeed. Credits do not expire and cannot be refunded (EU/UK buyers have a 14-day withdrawal right). You can set a monthly spending limit and auto-recharge in the console.
-- **Starter credit:** X's changelog (2 October 2026) describes a one-time free credit when you save an eligible payment card. Check the console for the current offer.
-- Quote posts, likes and follows were removed from all self-serve API access in April 2026. NEFORUM does not use them.
+- **Starter credit:** X's changelog (2 October 2026) describes a one-time free credit when you save an eligible payment card.
+- Quote posts, likes and follows were removed from all self-serve API access in April 2026.
 
 NEFORUM keeps its own count of the posts it sends so it can warn you before X refuses. The monthly counter (`x.posts_per_month`) starts at **500**, which mirrors the old Free tier. Pay-per-use has no fixed monthly cap, only your credits and spending limit, so you can raise this number in the account's settings.
 
-## How it works
+### How it works
 
 ### Permissions
 
@@ -85,52 +86,43 @@ NEFORUM asks X for these permissions: `tweet.read tweet.write users.read media.w
 
 ### Why OAuth 1.0a keys
 
-The browser sign-in uses OAuth 2.0. It lasts two hours, and NEFORUM renews it with a refresh token when a post goes out. The refresh token lasts about 6 months, so an account you do not post to for about 6 months needs reconnecting. X hands out a new refresh token with every renewal and cancels the old one. When the same X account is on two devices (copied with **Settings → Move to another device**, or synced), the first device to renew cancels the other one's sign-in, and that device has to reconnect.
+The browser sign-in uses OAuth 2.0. The refresh token lasts about 6 months, so an account you do not post to for about 6 months needs reconnecting. When the same X account is on two devices (copied with **Settings → Move to another device**, or synced), the first device to renew cancels the other one's sign-in, and that device has to reconnect.
 
-OAuth 1.0a keys don't have this problem, but **they end on 31 January 2027**: X's migration guide says requests signed with OAuth 1.0a stop working after that date, even though an older X page still says these tokens do not expire. Until then an access token and secret made on your app's **Keys and tokens** page do not change unless you regenerate or revoke them, so every device can use the same four keys. Posting works the same either way: as of October 2026, X's API reference lists OAuth 1.0a user context for every endpoint NEFORUM uses (posting and replies, photo and video upload with its status checks, alt text, and reading your profile). An account connected with keys is the same NEFORUM account as one connected in the browser.
-
-Good to know:
-
-- To switch an account you already connected in the browser, connect it again with the keys. NEFORUM replaces the stored sign-in; your posts keep pointing to the account.
-- Every key request is signed with the current time. If a device's clock is off by more than a few minutes, X refuses the keys with HTTP 401: set the clock right.
+OAuth 1.0a keys don't have this problem, but **they end on 31 January 2027**: X's migration guide says requests signed with OAuth 1.0a stop working after that date, even though an older X page still says these tokens do not expire. Until then an access token and secret made on your app's **Keys and tokens** page do not change unless you regenerate or revoke them, so every device can use the same four keys. Posting works the same either way: as of October 2026, X's API reference lists OAuth 1.0a user context for every endpoint NEFORUM uses (posting and replies, photo and video upload with its status checks, alt text, and reading your profile).
+- If a device's clock is off by more than a few minutes, X refuses the keys with HTTP 401: set the clock right.
 - Anyone who has the four keys can post as you. Treat them like a password.
-- Removing the account in NEFORUM does not revoke the keys, because your other devices may still use them. To cut every device off, regenerate the Access Token and Secret on the **Keys and tokens** page.
+- To cut every device off, regenerate the Access Token and Secret on the **Keys and tokens** page.
 
 ### Where things are stored
 
-- The Client ID is stored with the account settings, together with which way the account signs in.
 - The access token, the refresh token and the optional Client Secret are stored in your device's secret store. So are the four OAuth 1.0a keys.
-- X replaces the refresh token every time it is used. If NEFORUM reports that X "refused to renew the sign-in", reconnect the account. Keys are never renewed, and stop working on 31 January 2027.
-- Removing a browser-connected account in NEFORUM revokes its token at X. Keys are left alone (see above).
+- If NEFORUM reports that X "refused to renew the sign-in", reconnect the account. Keys are never renewed, and stop working on 31 January 2027.
 
 ### What gets posted
 
 - **Text:** up to 280 characters, counted the way X counts them. Most Latin, Greek and Cyrillic characters count as 1. Chinese, Japanese and Korean characters and every emoji count as 2, however many code points make the emoji. Every link counts as 23, however long it is. Longer text is split into a numbered **thread**: each part is posted as a reply to the one before it.
-- **Long posts (X Premium):** every X Premium plan (Basic, Premium, Premium+, and the plans of The X Subscription) takes posts up to **25,000 characters** and videos up to **125 minutes and 16 GB**. With such a plan, NEFORUM sends long text as one post instead of a thread. With your own keys, NEFORUM asks X which plan the account has when you connect it, and the account card shows the answer ("Read from X"). Change it there if X is wrong, or choose **Ask X again** (one profile read on your developer account). For a hand-off account, choose the plan on the connect form or on the account card. Free accounts stay at 280 characters, and long text is split into a thread. See [paid plans](../paid-tiers.md).
-- **Media:** up to 20 photos and videos in one post, mixed and in your order. X's API reference allows 20 media in a post, but X's own text still says 4 photos or 1 video, so NEFORUM checks with X: if X refuses the 20 for your account, NEFORUM sends the same post at once as a thread of 4 photos or 1 video per post, uploading nothing twice, and keeps doing that for the account for 7 days before it tries 20 again. The composer's preview shows which of the two X will get and why. If a post has more than 20, the rest go into further posts of the thread. Photos are JPEG, PNG, WEBP or static GIF up to 5 MB each; an animated GIF (15 MB) always goes in a post of its own; videos are MP4/MOV, up to 20 minutes and 8 GB (125 minutes and 16 GB with X Premium).
+- **Long posts (X Premium):** every X Premium plan (Basic, Premium, Premium+, and the plans of The X Subscription) takes posts up to **25,000 characters** and videos up to **125 minutes and 16 GB**. Change it there if X is wrong, or choose **Ask X again** (one profile read on your developer account). Free accounts stay at 280 characters, and long text is split into a thread. See [paid plans](../paid-tiers.md).
+- **Media:** up to 20 photos and videos in one post, mixed and in your order. X's API reference allows 20 media in a post, but X's own text still says 4 photos or 1 video, so NEFORUM checks with X: if X refuses the 20 for your account, NEFORUM sends the same post at once as a thread of 4 photos or 1 video per post, uploading nothing twice, and keeps doing that for the account for 7 days before it tries 20 again. If a post has more than 20, the rest go into further posts of the thread. Photos are JPEG, PNG, WEBP or static GIF up to 5 MB each; an animated GIF (15 MB) always goes in a post of its own; videos are MP4/MOV, up to 20 minutes and 8 GB (125 minutes and 16 GB with X Premium).
 - **Alt text:** sent for every photo or GIF that has it, up to 1000 characters.
 - **Who can reply:** you can set the per-post option `replySettings` to `following`, `mentionedUsers`, `subscribers` or `verified`.
-- **Scheduling:** the X API cannot schedule posts. NEFORUM keeps the schedule itself, so the device has to be on and online at posting time. Media is uploaded at posting time, because X only keeps uploads for 24 hours.
+- **Scheduling:** the X API cannot schedule posts. Media is uploaded at posting time, because X only keeps uploads for 24 hours.
 
 ### Hand-off
 
-NEFORUM opens `https://x.com/intent/tweet?text=…&url=…`. That is X's documented web intent, and it fills in the text for you. Your full text is also copied to the clipboard.
-
+NEFORUM opens `https://x.com/intent/tweet?text=…&url=…`.
 - **Android:** the share sheet sends text and up to 4 photos or 1 video to the X app (`com.twitter.android`).
 - **iOS:** the system share sheet hands text and media to the X app.
-- **Windows / macOS:** X has no desktop share target, so the browser composer gets the text only. Attach photos and videos yourself.
-- Threads can't be prefilled. Post the first part, then reply to it and paste each following part from the clipboard.
+- **Windows / macOS:** X has no desktop share target, so the browser composer gets the text only.
 
-## Limits
+### Limits
 
 - Every API post costs money from your own X credits, and NEFORUM can't see your balance. When X answers "CreditsDepleted" (HTTP 402), NEFORUM reports a quota problem and can fall back to hand-off.
-- X refuses identical text posted twice in a short time ("duplicate content"). Its developer policy also forbids posting identical or very similar content across several accounts.
+- X refuses identical text posted twice in a short time ("duplicate content").
 - If a thread fails part-way, NEFORUM tells you which parts were already posted and does not retry automatically, because a retry would duplicate them.
 - NEFORUM loads the whole video into memory before uploading it, so multi-gigabyte videos may fail on phones.
 - The `neforum://callback` redirect is not explicitly documented by X. X's rules only list forbidden schemes, and custom schemes have worked in the past. If the console refuses it, sign in from NEFORUM on Windows or Linux using the `127.0.0.1` address.
-- Polls, communities, quote posts and editing posts are not supported.
 
-## Sources
+### Sources
 
 - https://docs.x.com/x-api/getting-started/pricing
 - https://docs.x.com/changelog

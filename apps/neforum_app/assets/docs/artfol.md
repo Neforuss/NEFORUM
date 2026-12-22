@@ -1,15 +1,16 @@
 # Artfol setup guide
 
-This guide adds Artfol to NEFORUM. Each artwork post then goes to the Artfol app on your phone, or opens artfol.app on a computer, with your title, caption and tags ready to copy, and you post it.
+Finish each artwork post in Artfol.
 
 ## Steps
 
-1. In NEFORUM, open **Accounts** and click **Add account**.
-2. Click **Art and portfolios** and choose **Artfol**.
-3. Optionally type a label, for example your Artfol username.
-4. Click **Add Artfol**.
+1. Open **Accounts > Add account > Art and portfolios** and choose **Artfol**.
+2. Add an optional label.
+3. Click **Add Artfol**.
 
-## Steps: posting artwork
+## More help
+
+### Steps: posting artwork
 
 1. In the composer, turn on **Artwork** under **Post to** and select your Artfol account.
 2. Add your images, a title, the caption and tags.
@@ -25,23 +26,19 @@ This guide adds Artfol to NEFORUM. Each artwork post then goes to the Artfol app
 12. Post it.
 13. Back in NEFORUM, click **I posted it**.
 
-## How it works
+### How it works
 
-Artfol, an AI-free social portfolio for artists, has no public API. NEFORUM therefore hands your images to the Artfol app, or opens the website, and you post.
-
-- The post's title, text and tags go to the title, caption and tags.
+Artfol, an AI-free social portfolio for artists, has no public API.
 - **Made with AI:** Artfol does not accept AI-generated art. NEFORUM refuses AI-made artwork for Artfol.
 - **Rating:** Artfol is for a general audience. NEFORUM shows a warning for Adult artwork.
 - **Ask not to train AI:** Artfol is AI-free, so there is nothing to set.
 - Artfol only receives artwork. A post without **Artwork** turned on, or without an image, shows an error and is not handed off.
-- Artfol's exact web fields could not be checked without signing in. Follow what the page shows.
 
-## Limits
+### Limits
 
-- Artfol publishes no media limits. Older reviews say one image per post; this has not been confirmed for the current app.
-- NEFORUM sends JPEG or PNG images.
+- Artfol publishes no media limits.
 
-## Sources
+### Sources
 
 - Artfol: https://artfol.app/
 - Artfol for iPhone: https://apps.apple.com/app/id1522710478

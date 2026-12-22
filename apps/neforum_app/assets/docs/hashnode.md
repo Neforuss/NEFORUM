@@ -1,8 +1,6 @@
 # Hashnode setup guide
 
-This guide connects a Hashnode blog to NEFORUM with a Personal Access Token, so NEFORUM publishes your articles automatically.
-
-> **Important: API access needs Hashnode Pro.** On 13 May 2026, Hashnode started requiring the paid **Pro** plan on a blog for *every* API request, reads and writes alike. Without Pro, Hashnode answers *"Publication does not have an active Pro plan"*. The hand-off option is free and works on any plan.
+For other ways to post, see **More help**.
 
 ## Steps
 
@@ -16,7 +14,9 @@ This guide connects a Hashnode blog to NEFORUM with a Personal Access Token, so 
    - If you have only one blog, leave the address empty.
 7. Press **Connect**.
 
-## Steps: Hand-off without Pro
+## More help
+
+### Steps: Hand-off without Pro
 
 1. In NEFORUM, add **Hashnode**, choose **Hand off to the app** and click **Add Hashnode**.
 2. Publish the post in NEFORUM. It copies your article (Markdown) to the clipboard and opens https://hashnode.com/.
@@ -26,25 +26,19 @@ This guide connects a Hashnode blog to NEFORUM with a Personal Access Token, so 
 6. Upload any images.
 7. Press **Publish**.
 
-## How it works
+### How it works
 
 NEFORUM uses Hashnode's GraphQL API at `https://gql-beta.hashnode.com`. That is the production address in Hashnode's own API skill, and `apidocs.hashnode.com` redirects there. The old `https://gql.hashnode.com` now answers every request, POST included, with a redirect to an announcement page (checked 2026-10-11).
-
 | Tier | What you need | Cost | Limits |
 |---|---|---|---|
 | **Your own API key** (Personal Access Token) | A Hashnode account and a blog on **Hashnode Pro** | Pro is billed per seat. Third-party coverage reports about $5 per seat per month; check your dashboard for the current price. | Hashnode publishes a target of 500 write calls per minute but does not enforce it. A post with *n* images uses 1 + 2*n* write calls. |
 | **Hand-off** | A Hashnode account, signed in in your browser | Free | NEFORUM copies the article to the clipboard and opens Hashnode. You paste it and press **Publish**. |
 
-There's no OAuth app, redirect address or review. Hashnode publishes no end date for the token. Revoke it on the same page.
-
 When you connect, NEFORUM runs the `me` query. If you entered a blog, it then runs `publication(host:)` or `publication(id:)`. The token is sent in the `Authorization` header (Hashnode accepts it with or without a `Bearer ` prefix).
 
-Hashnode's editor can't be prefilled from a link, which is why hand-off copies the article instead.
-
-## What gets posted
+### What gets posted
 
 NEFORUM sends the `publishPost(input: PublishPostInput!)` mutation:
-
 | NEFORUM | Hashnode field | Notes |
 |---|---|---|
 | Title (**required**) | `title` | If there's no title, NEFORUM uses the first line of your text. |
@@ -53,7 +47,6 @@ NEFORUM sends the `publishPost(input: PublishPostInput!)` mutation:
 | Images | Cover and inline images | See below. |
 
 **Hashnode options** (the post's **Customize** sheet; all but Subtitle are under **More options**):
-
 | Option | Hashnode field |
 |---|---|
 | Subtitle | `subtitle` |
@@ -65,24 +58,22 @@ NEFORUM sends the `publishPost(input: PublishPostInput!)` mutation:
 
 ### Images
 
-Each image is uploaded to Hashnode's CDN in three steps:
-
 1. `createImageUploadURL` returns a `presignedPut` link.
-2. NEFORUM PUTs the image bytes to that link.
+
 3. `confirmImageUpload` checks the image.
 
-Images can be up to **8 MB**. Any `image/*` type works except SVG. The first image becomes the cover. The others are added at the end of the article as `![alt](url)`.
+Images can be up to **8 MB**. Any `image/*` type works except SVG. The others are added at the end of the article as `![alt](url)`.
 
 The cover goes in the `coverImage` field of `PublishPostInput`. The older `coverImageOptions` object is no longer part of the schema; the API rejects it with `BAD_USER_INPUT`.
 
-## Limits
+### Limits
 
 - **Pro is required for API posting.** This is Hashnode's rule since May 2026, and NEFORUM can't work around it.
-- **No server-side scheduling.** The current API has no mutation that schedules a post (`scheduledPost` is read-only). `publishedAt` back-dates a post; it doesn't schedule one. NEFORUM schedules on your device.
+- **No server-side scheduling.** The current API has no mutation that schedules a post (`scheduledPost` is read-only). `publishedAt` back-dates a post; it doesn't schedule one.
 - **Endpoint.** Accounts and input that still name `https://gql.hashnode.com` are moved to `https://gql-beta.hashnode.com` automatically. If Hashnode moves the API again, enter the new address under **API endpoint (advanced)**.
 - **No video upload.** Embed videos with a link in the text instead.
 
-## Troubleshooting
+### Troubleshooting
 
 | Hashnode error | What it means | What to do |
 |---|---|---|
@@ -94,7 +85,7 @@ The cover goes in the `coverImage` field of `PublishPostInput`. The older `cover
 
 Hashnode often returns these errors with HTTP 200. NEFORUM reads the `errors` list, not only the status code.
 
-## Sources
+### Sources
 
 - Hashnode API announcement (Pro requirement, 13 May 2026): https://hashnode.com/announcements/graphql-api
 - Image upload change (`presignedPut`, `presignedPost` removed 7 September 2026): https://hashnode.com/changelog/2026-09-01-presigned-post-deprecated

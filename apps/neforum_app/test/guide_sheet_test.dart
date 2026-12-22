@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neforum_app/state/providers.dart';
@@ -58,6 +59,23 @@ Widget _host(Widget child) => ProviderScope(
 Finder _text(String text) => find.textContaining(text, findRichText: true);
 
 void main() {
+  testWidgets('copies link destinations, IDs and fenced code', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add(call.arguments['text'] as String);
+      return null;
+    });
+    const sample = '[Site](https://example.org) and `abc123`\n\n```\nfirst\nsecond\n```';
+    await tester.pumpWidget(_host(const GuideBody(markdown: sample)));
+    for (final label in ['Site', 'abc123', 'code block']) {
+      await tester.tap(find.byTooltip('Copy $label'));
+      await tester.pump();
+    }
+    expect(find.text('Copied'), findsOneWidget);
+    expect(copied, ['https://example.org', 'abc123', 'first\nsecond']);
+    await tester.pumpAndSettle();
+  });
+
   group('parseGuide', () {
     test('the introduction and the leading procedures are open, everything after is a panel', () {
       final sections = parseGuide(_guide);
@@ -150,6 +168,7 @@ void main() {
 
     testWidgets('links to other guides inside a panel still open them', (tester) async {
       await tester.pumpWidget(_host(const GuideBody(markdown: _guide)));
+      await tester.ensureVisible(find.text('Limits'));
       await tester.tap(find.text('Limits'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(_text('Privacy policy guide'));
@@ -167,7 +186,7 @@ void main() {
     expect(_text('Discord setup guide'), findsOneWidget);
     expect(_text('Copy Webhook URL'), findsOneWidget);
     expect(find.text('Show all details'), findsOneWidget);
-    expect(find.text('Sources'), findsOneWidget);
+    expect(find.text('More help'), findsOneWidget);
     expect(_text('https://docs.discord.com/developers/topics/rate-limits'), findsNothing);
   });
 

@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:markdown/markdown.dart' as md;
+
+import '../../widgets/layout.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -101,10 +105,7 @@ class NfMarkdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = MarkdownBody(
-      data: data,
-      styleSheet: neforumMarkdown(context, small: small),
-      onTapLink: (text, href, title) {
+    void follow(String text, String? href, String title) {
         final anchor = guideAnchorForLink(href);
         if (href != null && href.startsWith('#')) {
           if (anchor != null) onAnchor?.call(anchor);
@@ -113,8 +114,48 @@ class NfMarkdown extends StatelessWidget {
         final guide = guideAssetForLink(href);
         if (guide == null) return openMarkdownLink(text, href, title);
         showGuideSheet(context, guide.substring(0, guide.length - 3), section: anchor);
-      },
+    }
+
+    final body = MarkdownBody(
+      data: data,
+      styleSheet: neforumMarkdown(context, small: small),
+      onTapLink: follow,
+      builders: {'a': _CopyElement(follow), 'code': _CopyElement(), 'pre': _CopyElement()},
     );
     return selectable ? SelectionArea(child: body) : body;
+  }
+}
+
+class GuideCopy extends StatelessWidget {
+  const GuideCopy(this.value, {super.key, required this.label});
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Copy $label',
+    constraints: const BoxConstraints.tightFor(width: Space.x5, height: Space.x5),
+    icon: const Icon(Icons.copy_rounded, size: 18),
+    onPressed: value.isEmpty ? null : () async {
+      await Clipboard.setData(ClipboardData(text: value));
+      if (context.mounted) showToast(context, 'Copied', icon: Icons.check_rounded);
+    },
+  );
+}
+
+class _CopyElement extends MarkdownElementBuilder {
+  _CopyElement([this.follow]);
+  final MarkdownTapLinkCallback? follow;
+
+  @override
+  Widget visitElementAfterWithContext(BuildContext context, md.Element element, TextStyle? preferredStyle, TextStyle? parentStyle) {
+    final block = element.tag == 'pre';
+    final label = block ? element.textContent.replaceFirst(RegExp(r'\n$'), '') : element.textContent;
+    final href = element.attributes['href'];
+    final text = Text(label, style: block ? monoStyle(context) : preferredStyle);
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (href == null) text else Semantics(link: true, child: InkWell(onTap: () => follow!(label, href, ''), child: text)),
+      GuideCopy(href ?? label, label: block ? 'code block' : label),
+    ]);
   }
 }

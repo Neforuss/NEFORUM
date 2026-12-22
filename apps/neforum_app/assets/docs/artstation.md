@@ -1,15 +1,16 @@
 # ArtStation setup guide
 
-This guide adds ArtStation to NEFORUM. Each artwork post then opens ArtStation's new project page with your title, description and tags ready to copy, and you publish the project.
+Finish each artwork post in ArtStation.
 
 ## Steps
 
-1. In NEFORUM, open **Accounts** and click **Add account**.
-2. Click **Art and portfolios** and choose **ArtStation**.
-3. Optionally type a label, for example your ArtStation username.
-4. Click **Add ArtStation**.
+1. Open **Accounts > Add account > Art and portfolios** and choose **ArtStation**.
+2. Add an optional label.
+3. Click **Add ArtStation**.
 
-## Steps: posting artwork
+## More help
+
+### Steps: posting artwork
 
 1. In the composer, turn on **Artwork** under **Post to** and select your ArtStation account.
 2. Add your images or MP4 clips, a title, the description and tags.
@@ -29,30 +30,23 @@ This guide adds ArtStation to NEFORUM. Each artwork post then opens ArtStation's
 14. Click **Publish**.
 15. Back in NEFORUM, click **I posted it**.
 
-## How it works
+### How it works
 
-ArtStation has no public API, no developer program and no app keys. Its site uses ArtStation or Epic Games sign-in with bot protection, and since September 2026 it blocks AI crawlers and automated scraping tools at the network edge. Only you, in your own signed-in browser, can upload. NEFORUM therefore prepares the project and you press Publish.
-
-- The post's **title** becomes the project title. Without one, NEFORUM uses the first line of the text.
-- The post's text is the project description. ArtStation has no co-owner field, so credit collaborators there.
+ArtStation has no public API, no developer program and no app keys. Its site uses ArtStation or Epic Games sign-in with bot protection, and since September 2026 it blocks AI crawlers and automated scraping tools at the network edge. Only you, in your own signed-in browser, can upload.
+- The post's **title** becomes the project title.
 - **Rating:** ArtStation asks you to tick the mature content checkbox for mature work. The cover thumbnail and your avatar must not show mature content.
-- **Ask not to train AI:** ArtStation now adds the **NoAI** tag by default. NEFORUM puts it in the tags too, so it stays on.
+- **Ask not to train AI:** ArtStation now adds the **NoAI** tag by default.
 - **Made with AI:** NEFORUM adds the **CreatedWithAI** tag, which marks AI-made work.
 - ArtStation only receives artwork. A post without **Artwork** turned on, or without an image or clip, shows an error and is not handed off.
-- Updating a project later does not notify your followers again.
-- With the NEFORUM browser extension on a computer, the extension adds the files, title, description and tags where it finds the fields. You do the remaining steps.
-- ArtStation's phone apps describe browsing, liking and following, with no upload feature, so on a phone NEFORUM opens the page in your browser.
 
-## Limits
+### Limits
 
-- Images: larger than 400 x 400 and smaller than 10,000 x 10,000 pixels, under 10 MB. Images outside these limits do not upload. NEFORUM shows an error for them.
+- Images: larger than 400 x 400 and smaller than 10,000 x 10,000 pixels, under 10 MB. Images outside these limits do not upload.
 - ArtStation re-encodes images to JPEG at 90% quality, 1920 pixels wide, and serves 4K where available. It recommends exporting JPEG at 100% quality, 3840 pixels wide, in sRGB.
 - Video clips: MP4, up to 1 minute. Free accounts take 25 MB and 2K; Premium takes 250 MB and 4K.
-- YouTube, Vimeo, Marmoset Viewer and Sketchfab embeds are added on ArtStation itself.
 - ArtStation sets no limit on images per project. NEFORUM hands over up to 100.
-- Hiding a project from both ArtStation.com and your website needs Premium.
 
-## Sources
+### Sources
 
 - Best image quality: https://help.artstation.com/en/articles/16155253-how-do-i-get-the-best-quality-of-images-on-artstation
 - Video clips: https://help.artstation.com/en/articles/16155107-how-to-add-video-clips

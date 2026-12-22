@@ -33,7 +33,9 @@ For other ways to post, see **More help**.
 
 Free for Administrators. Protect the token, which can change site content. Revoke under **Settings > API Tokens**. Single public posts only, no content warnings or threads. Schedule locally. **Customize > Publish as** overrides **Keep these for every EmDash post from this account**, then account defaults. Retries check marked drafts and alternate slugs like `my-title-3fa2c1` to avoid duplicates.
 
-Reconnect when a dated token expires. MP4, WebM and MOV play inline. Default 50 MB per file, no published quota. Markdown includes `` `code` ``, `#` through `######`, `===`, `**bold**`, `*italic*`, `~~struck~~`, `-`, `1.`, `>`, `---`, `[text](https://...)` and `![alt](https://...)`. HTML like `<b>` stays literal. Links require `http`, `https`, `mailto` or `/...`.
+Reconnect when a dated token expires. MP4, WebM and MOV play inline. Default 50 MB per file, no published quota. Markdown includes `` `code` `` and fenced blocks.
+
+Also supported: `#` through `######`, `===`, `**bold**`, `*italic*`, `~~struck~~`, `-`, `1.`, `>`, `---`, `[text](https://...)` and `![alt](https://...)`. HTML like `<b>` stays literal. Links require `http`, `https`, `mailto` or `/...`.
 
 Check `https://`, `/_emdash/api/`, `GET /_emdash/api/health`, `GET /_emdash/api/content/posts?limit=1` and `Authorization: Bearer ec_pat_...`. Upload via `POST /_emdash/api/media`. The `posts` template uses `/posts/<slug>` (`https://your-site/posts/<slug>`).
 

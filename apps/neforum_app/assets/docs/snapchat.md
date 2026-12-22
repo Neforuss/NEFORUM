@@ -1,6 +1,6 @@
 # Snapchat setup guide
 
-This guide connects Snapchat by **hand-off only**: your photo or video opens in Snapchat, and you paste the caption and send it to **My Story**, **Spotlight** or friends. There is nothing else to set up: no developer app and no sign-in in NEFORUM.
+Finish publishing in Snapchat.
 
 ## Steps
 
@@ -8,7 +8,9 @@ This guide connects Snapchat by **hand-off only**: your photo or video opens in 
 2. Optionally type a label (for example your username).
 3. Tap **Add Snapchat**. That's it.
 
-## Steps: when you publish
+## More help
+
+### Steps: when you publish
 
 1. Publish your post. NEFORUM copies your caption to the clipboard and opens the share sheet with your photo or video.
 2. Pick **Snapchat**. The file opens in Snapchat's editor.
@@ -18,15 +20,14 @@ This guide connects Snapchat by **hand-off only**: your photo or video opens in 
 
 On a computer, NEFORUM opens [Snapchat for Web](https://www.snapchat.com/web/). Posting Stories from a computer is limited, so use the phone app.
 
-## Ways to connect
+### Ways to connect
 
 Status as of October 2026.
-
 | Tier | What you need | Cost | Result |
 |---|---|---|---|
 | **Hand-off** (only tier) | Any Snapchat account and the Snapchat app on your phone | Free | Your photo or video opens in Snapchat. You paste the caption, choose **My Story**, **Spotlight** or friends, and send. |
 
-## How it works
+### How it works
 
 **Only media can be handed over.** Snapchat ignores text that comes with shared files, which is why your caption is on the clipboard. A Snapchat post always needs a photo or video, so NEFORUM shows an error for text-only posts.
 
@@ -35,16 +36,13 @@ Status as of October 2026.
 - Snapchat's posting API, the **Public Profile API**, is part of the Snap Marketing API. It lets *approved partners* post for **brands and creators** with Public Profiles. It is not open to personal accounts or to a free app that anyone can install.
 - **Creative Kit** (Snap Kit) never posts by itself. It only opens Snapchat's own editor, and the user still taps Send. To pass a caption or sticker it also needs a Snap Kit **Client ID** for an app that Snap reviews ("All integrations are subject to our review and approval"). NEFORUM is open source and cannot ship a shared Client ID, so it uses the normal system share sheet.
 
-## Limits
-
-From the Snap Creative Kit documentation:
+### Limits
 
 - Caption: up to **250 characters** ("Captions are limited to 250 characters").
 - One photo **or** one video per share.
-- Photos: PNG or JPEG. Videos: MP4 or MOV.
+- Videos: MP4 or MOV.
 - Up to **300 MB**. Videos up to **5 minutes**; Snapchat splits anything over 10 seconds into several Snaps.
-- Use vertical **9:16** media. Wider pictures are cropped or get bars; NEFORUM shows a hint.
-- No alt text, no threads, no scheduling.
+- Use vertical **9:16** media.
 
 ### Known limitations
 
@@ -52,7 +50,7 @@ From the Snap Creative Kit documentation:
 - NEFORUM cannot choose My Story, Spotlight or friends for you.
 - The 250-character limit comes from Creative Kit. Snapchat does not say how it counts characters, so NEFORUM counts them as most apps do (UTF-16).
 
-## Sources
+### Sources
 
 - Creative Kit overview (limits): https://developers.snap.com/snap-kit/creative-kit/overview
 - Creative Kit Web: https://developers.snap.com/snap-kit/creative-kit/web

@@ -1,6 +1,6 @@
 # DeviantArt setup guide
 
-This guide connects DeviantArt through your own free DeviantArt app, so NEFORUM publishes your artwork as deviations by itself. Without an app, NEFORUM hands each post to DeviantArt's submit page instead.
+For other ways to post, see **More help**.
 
 ## Steps
 
@@ -24,7 +24,9 @@ This guide connects DeviantArt through your own free DeviantArt app, so NEFORUM 
 10. In the browser window that opens, allow access.
     - NEFORUM asks for `basic` and `user` (read your username), `stash` (put a file in your Sta.sh) and `publish` (publish it).
 
-## Steps: post by hand-off
+## More help
+
+### Steps: post by hand-off
 
 1. In NEFORUM, go to **Accounts > Add > DeviantArt > Hand-off (share sheet)**.
 2. Click **Connect**. Nothing is signed in.
@@ -34,17 +36,13 @@ This guide connects DeviantArt through your own free DeviantArt app, so NEFORUM 
    - On a phone, NEFORUM shares the images to the DeviantArt app.
    - Set the rating, **Created using AI tools** and **NoAI** as the steps say, then press **Submit**.
 
-## How it works
+### How it works
 
 DeviantArt only receives posts marked as artwork, with at least one image.
 
-Publishing takes two calls to DeviantArt's API:
-
 1. **Sta.sh submit** puts the image in your Sta.sh, DeviantArt's private staging area, with the title, description, tags and AI labels.
+
 2. **Sta.sh publish** turns that draft into a deviation and sets the rating.
-
-What goes where:
-
 | NEFORUM | DeviantArt |
 |---|---|
 | Title (or the first line of the text) | Title, up to 50 characters, the length DeviantArt's submit form takes. NEFORUM asks you to shorten a longer title |
@@ -56,27 +54,27 @@ What goes where:
 | Made with AI | Created using AI tools (`is_ai_generated`) |
 | Ask not to train AI | NoAI (`noai`). DeviantArt opts every deviation out of AI datasets by default |
 
-The sign-in lasts an hour and NEFORUM renews it when it posts. The renewal key lasts 3 months: if NEFORUM does not post to DeviantArt for about 3 months, click **Reconnect** once. Accounts shows the expected date, worked out from that 3-month rule. DeviantArt's documents do not say whether a renewal hands out a new key, so NEFORUM treats it as if it does: without **Settings > Sync**, an account copied to a second device may stay connected on only one of them.
+The renewal key lasts 3 months: if NEFORUM does not post to DeviantArt for about 3 months, click **Reconnect** once. Accounts shows the expected date, worked out from that 3-month rule. DeviantArt's documents do not say whether a renewal hands out a new key, so NEFORUM treats it as if it does: without **Settings > Sync**, an account copied to a second device may stay connected on only one of them.
 
 Your client secret, if your app is Confidential, stays in this device's secure storage.
 
-## Limits
+### Limits
 
 - **One image per deviation** through the API. On the website (hand-off), a deviation holds up to 10 images, or 100 with a Core membership.
 - **No fixed quota.** DeviantArt slows down apps that send too many requests (HTTP 429); NEFORUM tries again later.
 - **Verified email.** DeviantArt refuses posts from accounts whose email address is not verified.
-- **File types and sizes**: DeviantArt's API documentation lists none. NEFORUM sends JPEG, PNG and GIF and turns other photos into JPEGs.
+- **File types and sizes**: DeviantArt's API documentation lists none.
 - **API License Agreement**: the API is free, but DeviantArt may add fees with 60 days' notice, and either side may end the agreement with 30 days' notice.
 
-## Troubleshooting
+### Troubleshooting
 
 - **"DeviantArt refused the return address"**: the redirect URI in your app's whitelist must match exactly, character for character. If you whitelisted `http://localhost:52771/callback` instead, enter that address in **Redirect URI (advanced)**.
-- **"Verify your email address first"**: DeviantArt answered `unverified_account`. Verify the address on deviantart.com, then publish again.
-- **"Accept DeviantArt's submission policy" or "terms of service"**: DeviantArt answered with error code 0 or 1. Submit one deviation on deviantart.com yourself, then publish again.
-- **Publishing failed after the upload**: the image waits in your Sta.sh as a draft. Publish it there, or retry in NEFORUM (which uploads it again).
+- **"Verify your email address first"**: DeviantArt answered `unverified_account`.
+- **"Accept DeviantArt's submission policy" or "terms of service"**: DeviantArt answered with error code 0 or 1.
+- **Publishing failed after the upload**: the image waits in your Sta.sh as a draft.
 - **"DeviantArt refused the sign-in"**: click **Reconnect** on the account.
 
-## Sources
+### Sources
 
 - The signed-in user (`user/whoami`, scopes `basic` and `user`): <https://deviantart.readme.io/reference/user_whoami.md>
 - Sta.sh submit (fields `file`, `title`, `artist_comments`, `tags[]`, `is_ai_generated`, `noai`): <https://deviantart.readme.io/reference/stash_submit.md>
