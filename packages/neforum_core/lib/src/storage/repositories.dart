@@ -21,6 +21,9 @@ abstract class PostRepository {
   Future<void> upsert(Post post);
   Future<void> delete(String id);
 
+  /// [delete] for each of [ids], written once.
+  Future<void> deleteAll(Iterable<String> ids);
+
   /// Scheduled posts whose time has come (`scheduledAt <= now`).
   Future<List<Post>> due(DateTime now);
   Stream<void> get changes;
@@ -116,6 +119,13 @@ class InMemoryPostRepository implements PostRepository {
   Future<void> delete(String id) async {
     _data.remove(id);
     _changes.add(null);
+  }
+
+  @override
+  Future<void> deleteAll(Iterable<String> ids) async {
+    for (final id in ids) {
+      await delete(id);
+    }
   }
 
   @override

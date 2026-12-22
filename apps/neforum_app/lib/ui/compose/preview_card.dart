@@ -1,4 +1,5 @@
 import 'dart:convert' show jsonEncode;
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -1182,9 +1183,12 @@ class _PreviewPhoto extends ConsumerWidget {
   final bool letterbox;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(builder: (context, box) => _photo(context, ref, box));
+
+  Widget _photo(BuildContext context, WidgetRef ref, BoxConstraints box) {
     final storage = ref.read(servicesProvider).storage;
     final source = original ?? photo;
+    int? decode(BoxFit fit) => previewDecodeWidth(box, source.aspectRatio, fit, MediaQuery.devicePixelRatioOf(context));
     if (original != null && (mode == PhotoFitMode.pad || mode == PhotoFitMode.color)) {
       final vertical = (source.aspectRatio ?? frameAspect) > frameAspect;
       final Widget background;
@@ -1207,13 +1211,25 @@ class _PreviewPhoto extends ConsumerWidget {
           child: storage.image(source.path, fit: BoxFit.cover, cacheWidth: 120),
         );
       }
-      return Stack(fit: StackFit.expand, children: [background, storage.image(source.path, fit: BoxFit.contain)]);
+      return Stack(fit: StackFit.expand, children: [background, storage.image(source.path, fit: BoxFit.contain, cacheWidth: decode(BoxFit.contain))]);
     }
     if (original == null && letterbox) {
-      return ColoredBox(color: Colors.black, child: storage.image(source.path, fit: BoxFit.contain));
+      return ColoredBox(color: Colors.black, child: storage.image(source.path, fit: BoxFit.contain, cacheWidth: decode(BoxFit.contain)));
     }
-    return storage.image(source.path, fit: BoxFit.cover);
+    return storage.image(source.path, fit: BoxFit.cover, cacheWidth: decode(BoxFit.cover));
   }
+}
+
+/// 1.5: the width to decode a photo of [aspect] at to show it in [box] with
+/// [fit], in pixels: a 12-megapixel photo takes 48 MB decoded whole, for each
+/// network's preview. Null (whole) when the box or the photo's shape is not
+/// known.
+@visibleForTesting
+int? previewDecodeWidth(BoxConstraints box, double? aspect, BoxFit fit, double pixelRatio) {
+  if (aspect == null || aspect <= 0 || !box.hasBoundedWidth || !box.hasBoundedHeight || box.maxWidth <= 0 || box.maxHeight <= 0) return null;
+  final byHeight = box.maxHeight * aspect;
+  final width = fit == BoxFit.cover ? math.max(box.maxWidth, byHeight) : math.min(box.maxWidth, byHeight);
+  return math.max(1, (width * pixelRatio).ceil());
 }
 
 /// Under a photo for Instagram or TikTok: write the caption on it (the pill

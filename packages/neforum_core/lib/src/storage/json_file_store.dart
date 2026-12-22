@@ -355,6 +355,20 @@ class JsonPostRepository implements PostRepository {
       });
 
   @override
+  Future<void> deleteAll(Iterable<String> ids) => _serially(() async {
+        final cache = await _current();
+        final removed = {
+          for (final id in ids.toSet()) id: ?cache.remove(id),
+        };
+        if (removed.isEmpty) return;
+        await _saveOrUndo(() => _save(cache), () {
+          for (final MapEntry(:key, :value) in removed.entries) {
+            _restore(cache, key, value, ifStill: null);
+          }
+        });
+      });
+
+  @override
   Future<List<Post>> due(DateTime now) async => (await _load())
       .values
       .where((x) => x.status == PostStatus.scheduled && x.scheduledAt != null && !x.scheduledAt!.isAfter(now))

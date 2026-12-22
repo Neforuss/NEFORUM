@@ -318,9 +318,7 @@ class AppServices {
   Future<void> discardPosts(Iterable<Post> doomed, {Iterable<Object?> inUse = const []}) async {
     final list = doomed.toList();
     if (list.isEmpty) return;
-    for (final post in list) {
-      await posts.delete(post.id);
-    }
+    await posts.deleteAll([for (final post in list) post.id]);
     final Set<String> referenced;
     try {
       referenced = await _referencedFileNames(inUse);
@@ -633,6 +631,24 @@ class _NotificationCancellingPostRepository implements PostRepository {
     }
     await _posts.delete(id);
     await NotificationService.instance.cancelPostNotifications(id, accountIds: post?.targets.map((t) => t.accountId) ?? const []);
+  }
+
+  @override
+  Future<void> deleteAll(Iterable<String> ids) async {
+    final all = ids.toSet();
+    var accounts = const <String, List<String>>{};
+    try {
+      accounts = {
+        for (final p in await _posts.all())
+          if (all.contains(p.id)) p.id: [for (final t in p.targets) t.accountId],
+      };
+    } on Object catch (e) {
+      debugPrint('Could not read the posts before deleting them: $e');
+    }
+    await _posts.deleteAll(all);
+    for (final id in all) {
+      await NotificationService.instance.cancelPostNotifications(id, accountIds: accounts[id] ?? const []);
+    }
   }
 
   @override
