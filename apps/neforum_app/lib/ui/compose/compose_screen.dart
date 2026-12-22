@@ -140,12 +140,13 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with WidgetsBindi
     try {
       final actions = ref.read(postActionsProvider);
       if (c.scheduledAt != null) {
-        final when = c.scheduledAt!;
-        await actions.schedule();
+        final saved = await actions.schedule();
+        final when = saved.scheduledAt ?? c.scheduledAt!;
         if (!mounted) return;
         ref.read(composerProvider.notifier).reset();
         showToast(context, 'Scheduled for ${TimeFormatting.from(settings, context).scheduled(when)}',
-            icon: Icons.event_available_rounded, actionLabel: 'View queue', onAction: () => context.go(AppSection.queue.path));
+            icon: Icons.event_available_rounded, actionLabel: 'View calendar', onAction: () => context.go(Uri(path: AppSection.queue.path,
+                queryParameters: {'day': when.toUtc().toIso8601String(), 'post': saved.id}).toString()));
       } else {
         // publishNow empties the composer once the post is saved; the sheet
         // follows the run, and shows why it stopped if it fails.
