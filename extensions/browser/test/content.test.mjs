@@ -218,6 +218,8 @@ test('Parler: files count as its change handler sees them, before it empties the
 
 test('sites where posting needs the user stay manual even for automatic jobs', () => {
   const { recipes } = loadContent();
+  assert.deepEqual([...recipes.reddit.prefer], ['input', 'drop']);
+  assert.equal(typeof recipes.reddit.title, 'function');
   for (const id of ['reddit', 'whatsapp', 'youtube']) assert.ok(recipes[id].manualPublish, id);
 });
 
