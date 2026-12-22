@@ -1,3 +1,4 @@
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -557,6 +558,7 @@ class _AltDialogState extends State<_AltDialog> {
         onChanged: (_) => setState(() {}),
         isDefault: true,
         child: TextField(
+          contextMenuBuilder: nfEditMenu,
           controller: _c,
           autofocus: true,
           minLines: 4,

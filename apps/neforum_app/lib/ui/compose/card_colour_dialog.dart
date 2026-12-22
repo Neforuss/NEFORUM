@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -70,6 +71,7 @@ class _CardColourDialogState extends State<CardColourDialog> {
     final wheel = ColorWheel(color: Color(_color), diameter: compact ? 180 : 164, onChanged: (c) => _pick(c.toARGB32()));
     final details = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       TextField(
+  contextMenuBuilder: nfEditMenu,
         key: const Key('card-colour-hex'),
         controller: _hex,
         decoration: InputDecoration(labelText: 'Hex colour', hintText: '#7D00FF', errorText: _error),

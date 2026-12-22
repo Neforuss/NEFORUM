@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -322,6 +323,7 @@ class _CaptionEditorSheetState extends ConsumerState<CaptionEditorSheet> {
               onChanged: _wordsChanged,
               isDefault: true,
               child: TextField(
+                contextMenuBuilder: nfEditMenu,
                 key: const Key('caption-words'),
                 controller: _words,
                 minLines: 1,

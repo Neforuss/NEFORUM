@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
@@ -664,6 +665,7 @@ class _TextStylesTabState extends ConsumerState<TextStylesTab> with _GlyphChecks
             ? Text('Styles your selection: "${cutToCharacters(selected, 40)}"',
                 key: const Key('text-styles-selection'), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.labelMedium)
             : TextField(
+              contextMenuBuilder: nfEditMenu,
                 key: const Key('text-styles-input'),
                 controller: _own,
                 onChanged: (_) => setState(() {}),

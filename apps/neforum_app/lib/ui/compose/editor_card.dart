@@ -993,6 +993,7 @@ class _LinkDialogState extends State<_LinkDialog> {
           ),
           const SizedBox(height: Space.lg),
           TextField(
+  contextMenuBuilder: nfEditMenu,
             controller: _c,
             autofocus: true,
             keyboardType: TextInputType.url,
@@ -1068,6 +1069,7 @@ class _TagsDialogState extends State<_TagsDialog> {
           ),
           const SizedBox(height: Space.lg),
           TextField(
+  contextMenuBuilder: nfEditMenu,
             controller: _c,
             autofocus: true,
             onChanged: (v) {

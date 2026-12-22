@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -454,6 +455,7 @@ class _ArticleEditorState extends ConsumerState<ArticleEditor> {
         focusNode: node,
         onChanged: (v) => _onText(b.id, v),
         child: TextField(
+          contextMenuBuilder: nfEditMenu,
           key: ValueKey('article-text-${b.id}'),
           controller: c,
           focusNode: node,
@@ -471,6 +473,7 @@ class _ArticleEditorState extends ConsumerState<ArticleEditor> {
     Widget field(ArticleBlock b, String name, String? value, String label, ArticleBlock Function(String? v) apply, {bool mono = false}) {
       final c = _fieldFor('${b.id}:$name', value);
       return TextField(
+        contextMenuBuilder: nfEditMenu,
         key: ValueKey('article-$name-${b.id}'),
         controller: c,
         style: mono ? monoStyle(context, size: 13) : t.bodyMedium,
@@ -538,6 +541,7 @@ class _ArticleEditorState extends ConsumerState<ArticleEditor> {
       case ArticleEmbed(:final url, :final caption):
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
+  contextMenuBuilder: nfEditMenu,
             key: ValueKey('article-url-${b.id}'),
             controller: _fieldFor('${b.id}:url', url),
             focusNode: _focusFor(b.id),
@@ -1007,6 +1011,7 @@ class _LinkDialogState extends State<_LinkDialog> {
         content: SizedBox(
           width: 420,
           child: TextField(
+            contextMenuBuilder: nfEditMenu,
             key: const ValueKey('article-link-url'),
             controller: _c,
             autofocus: true,

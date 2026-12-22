@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -567,6 +568,7 @@ class _TextCardStyleEditorState extends ConsumerState<TextCardStyleEditor> {
             Padding(
               padding: const EdgeInsets.only(top: Space.sm),
               child: TextField(
+                contextMenuBuilder: nfEditMenu,
                 key: _key('attribution'),
                 controller: _attribution,
                 maxLength: TextCardStyle.maxAttributionLength,
@@ -608,6 +610,7 @@ class _TextCardStyleEditorState extends ConsumerState<TextCardStyleEditor> {
         children: [
           section('Your @handle', Icons.alternate_email_rounded),
           TextField(
+  contextMenuBuilder: nfEditMenu,
             key: _key('handle'),
             controller: _handle,
             maxLength: TextCardStyle.maxHandleLength,

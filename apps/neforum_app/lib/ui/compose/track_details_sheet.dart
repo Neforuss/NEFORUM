@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -239,6 +240,7 @@ class _TrackDetailsEditorState extends ConsumerState<TrackDetailsEditor> {
       return Padding(
         padding: const EdgeInsets.only(bottom: Space.sm),
         child: wrapped(TextField(
+          contextMenuBuilder: nfEditMenu,
           key: ValueKey('track-${d.name}'),
           controller: c,
           onChanged: (_) => setState(() {}),
@@ -356,6 +358,7 @@ class _TrackDetailsEditorState extends ConsumerState<TrackDetailsEditor> {
             const SectionHeader('Post text from the details'),
             const SizedBox(height: Space.xs),
             TextField(
+  contextMenuBuilder: nfEditMenu,
               key: const ValueKey('track-template'),
               controller: _template,
               onChanged: (_) => setState(() {}),

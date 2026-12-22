@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -60,6 +61,7 @@ class _PasteDialogState extends State<_PasteDialog> {
           ),
           const SizedBox(height: Space.lg),
           TextField(
+  contextMenuBuilder: nfEditMenu,
             controller: _c,
             autofocus: true,
             minLines: 2,
