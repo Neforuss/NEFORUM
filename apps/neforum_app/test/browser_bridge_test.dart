@@ -1074,8 +1074,8 @@ HKEY_CURRENT_USER\SOFTWARE\Clients\StartMenuInternet\NoCommand
     await tester.pump();
 
     expect(find.text('Ports blocked'), findsOneWidget);
-    expect(find.textContaining('NEFORUM could not open ports 52772 to 52779 and 41772 to 41779: Windows refused them.'), findsOneWidget);
-    expect(find.textContaining('Hyper-V (used by WSL, Docker and Windows Sandbox)'), findsOneWidget);
+    expect(find.textContaining('Windows refused ports 52772 to 52779 and 41772 to 41779.'), findsOneWidget);
+    expect(find.textContaining('Hyper-V (WSL, Docker, Windows Sandbox)'), findsOneWidget);
     expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Pair a browser')).onPressed, isNull, reason: 'nothing to pair with');
 
     await tester.runAsync(bridge.dispose);

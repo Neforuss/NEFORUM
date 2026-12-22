@@ -169,7 +169,7 @@ void main() {
       final n = notes([threads], days(40), statuses: {threads.id: status(threads.id, days(20), renews: true)});
       expect(n.first.kind, ScheduleNoteKind.signInRenewsFirst);
       expect(n.first.tone, ScheduleNoteTone.warning);
-      expect(n.first.text, contains('renews when NEFORUM posts'));
+      expect(n.first.text, contains('unless NEFORUM posts there before'));
     });
 
     test('early revocation reads "at the latest", an estimate reads "about"', () {
@@ -231,7 +231,7 @@ void main() {
     test('the tray is only promised when closing the window really leaves NEFORUM running', () {
       final target = scheduleNoteTargets(post: Post(id: 'p', text: 'Hello', createdAt: now, updatedAt: now, scheduledAt: atHour(12), status: PostStatus.scheduled, targets: [PostTarget(accountId: bluesky.id)]), accounts: [bluesky], registry: builtinRegistry(), resolver: const VariantResolver(), statuses: const {}, delegateSchedules: true, now: now);
       String line(bool keeps) => scheduleNotes(target, now: now, device: ScheduleDevice.desktop, clock: (_) => '', closeKeepsRunning: keeps).single.text;
-      expect(line(true), contains('stays in the tray'));
+      expect(line(true), contains('the tray is enough'));
       expect(line(false), isNot(contains('tray')));
       expect(line(false), contains('window open'));
     });

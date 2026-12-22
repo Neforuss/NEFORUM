@@ -62,7 +62,7 @@ class _DesktopSettingsSectionState extends ConsumerState<DesktopSettingsSection>
         title: 'Keep running in the tray when I close the window',
         description: _trayAvailable
             ? 'Recommended: scheduled posts only go out while NEFORUM runs.'
-            : 'This desktop shows no tray icons, so closing the window quits NEFORUM. On GNOME, the AppIndicator extension adds them.',
+            : 'This desktop shows no tray icons, so closing the window quits NEFORUM. GNOME needs the AppIndicator extension.',
         value: s.minimizeToTray && _trayAvailable,
         onChanged: _trayAvailable ? (v) => n.update((x) => x.copyWith(minimizeToTray: v)) : null,
       ),

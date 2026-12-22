@@ -7,8 +7,8 @@ import 'package:neforum_app/theme/tokens.dart';
 import 'package:neforum_app/ui/activity/target_chip.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
-const _uploadAdvice = 'A slow connection or the server can end an upload early, and NEFORUM cannot tell which it was. Retry when nothing else is uploading, or use a smaller file.';
-const _usualAdvice = 'This is usually temporary: a connection problem or the platform being busy. Retry in a minute.';
+const _uploadAdvice = 'The upload ended early. Retry when nothing else is uploading, or use a smaller file.';
+const _usualAdvice = 'Usually temporary. Retry in a minute.';
 
 Future<void> _showError(WidgetTester tester, PublishError error, {ConnectedAccount? account}) async {
   final target = PostTarget(accountId: 'a', status: TargetStatus.failed, result: PublishResult.failure(error));
@@ -66,7 +66,7 @@ void main() {
       expect(find.byKey(const ValueKey('target-error-reconnect')), findsOneWidget);
       expect(find.text('Reconnect and retry'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
-      expect(find.textContaining('signs in again with what NEFORUM already has'), findsOneWidget);
+      expect(find.textContaining('Reconnect, and the post is retried.'), findsOneWidget);
     });
 
     testWidgets('"not allowed" is not a sign-in to reconnect', (tester) async {
@@ -83,8 +83,7 @@ void main() {
 
     test('the advice says what Reconnect does', () {
       final advice = targetErrorAdvice(const PublishError.auth('expired'));
-      expect(advice, contains('expired or was revoked'));
-      expect(advice, contains('Reconnect signs in again with what NEFORUM already has'));
+      expect(advice, 'The sign-in ended. Reconnect, and the post is retried.');
       expect(advice, isNot(contains('—')));
     });
   });
@@ -101,7 +100,7 @@ void main() {
     expect(_uploadAdvice, isNot(contains('usually')));
     // The upload that is the post went out whole and no answer came.
     const unknown = PublishError(kind: PublishErrorKind.network, message: 'not confirmed', uploadInterrupted: true);
-    expect(targetErrorAdvice(unknown), 'Look on the site first: it may be there. Retry only if it is not.');
+    expect(targetErrorAdvice(unknown), 'It may be on the site already. Look there first, and retry only if it is not.');
     expect(targetErrorAdvice(const PublishError.network('x')), _usualAdvice);
     expect(targetErrorAdvice(const PublishError.validation('x')), contains('rejected the content'));
   });

@@ -338,7 +338,7 @@ class _ScheduleSheetState extends ConsumerState<ScheduleSheet> {
   String _rangeWords(RandomScheduleRange r, TimeFormatting format) {
     final first = r.firstMoment, last = r.lastMoment;
     final zone = first.timeZoneName == last.timeZoneName ? first.timeZoneName : 'local time';
-    return 'Any minute from ${_moment(first, format)} to ${_moment(last, format)}, $zone. Every minute is equally likely.';
+    return 'A random minute from ${_moment(first, format)} to ${_moment(last, format)}, $zone.';
   }
 
   /// Names the zone and, when the wall clock reads the same twice, which of the
@@ -538,7 +538,7 @@ class _ScheduleSheetState extends ConsumerState<ScheduleSheet> {
                 // NEFORUM 1.2 knows only the post's time, which is the earliest.
                 subtitle: Text(
                     each
-                        ? 'Each network goes out at its own time. A synced device with NEFORUM 1.2 would post to every network at the earliest time.'
+                        ? 'Each network goes out at its own time. A synced device with NEFORUM 1.2 would post everywhere at the earliest one.'
                         : 'Same time for all networks.',
                     style: context.text.bodySmall),
                 value: each,

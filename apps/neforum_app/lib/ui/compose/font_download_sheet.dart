@@ -12,9 +12,7 @@ import '../../widgets/layout.dart' show showToast;
 /// Exactly who is contacted and what they learn, in the one-time question and
 /// in Settings > Data and privacy.
 const String kFontDownloadDisclosure =
-    'NEFORUM can find free fonts in a public list and download them to this device. To do that it contacts api.fontsource.org and cdn.jsdelivr.net. '
-    'They see your IP address and the font names you look up, never your posts, accounts or keys. No key or account is needed. '
-    'A font stays on this device with its licence, and works with no network from then on.';
+    'NEFORUM contacts api.fontsource.org and cdn.jsdelivr.net to find and download free fonts. They see your IP address and the font names you look up, never your posts, accounts or keys. A downloaded font stays on this device and works offline.';
 
 /// Asks once whether this device may contact the font services. True when it
 /// may. "Not now" decides nothing: the question comes back next time, and
@@ -36,7 +34,7 @@ Future<bool> ensureFontDownloadConsent(BuildContext context, WidgetRef ref) asyn
       icon: const Icon(Icons.font_download_outlined),
       title: const Text('Find more fonts?'),
       content: const SingleChildScrollView(
-        child: Text('$kFontDownloadDisclosure\n\nFonts in the list have open licences. You can turn this off any time in Settings > Data and privacy.'),
+        child: Text('$kFontDownloadDisclosure\n\nYou can turn this off any time in Settings > Data and privacy.'),
       ),
       actions: [
         TextButton(key: const Key('font-consent-not-now'), onPressed: () => Navigator.of(c).pop(false), child: const Text('Not now')),

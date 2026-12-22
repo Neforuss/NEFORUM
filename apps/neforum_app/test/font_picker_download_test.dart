@@ -130,7 +130,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('api.fontsource.org and cdn.jsdelivr.net'), findsOneWidget);
       expect(find.textContaining('your IP address and the font names you look up, never your posts'), findsOneWidget);
-      expect(find.textContaining('No key or account'), findsOneWidget);
       await tester.tap(find.byKey(const Key('font-consent-not-now')));
       await tester.pumpAndSettle();
       expect(h.fake.requests, isEmpty, reason: 'nothing went out');

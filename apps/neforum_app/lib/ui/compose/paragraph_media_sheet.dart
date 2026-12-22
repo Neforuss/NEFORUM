@@ -153,9 +153,7 @@ class _ParagraphMediaEditorState extends ConsumerState<ParagraphMediaEditor> {
       Padding(
         padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.md),
         child: Text(
-          'Telegram, Discord and Tumblr show each paragraph with its own photos and videos. Facebook, LinkedIn and Instagram '
-          'put them in the order of the paragraphs and number them in the text, and an Instagram story writes each '
-          'paragraph on its photo when the caption goes on photos. Files you do not link go at the end.',
+          'Telegram, Discord and Tumblr show each paragraph with its own photos and videos. Facebook, LinkedIn and Instagram number them in the text. Files you do not link go last.',
           style: context.text.bodySmall,
         ),
       ),
@@ -163,7 +161,7 @@ class _ParagraphMediaEditorState extends ConsumerState<ParagraphMediaEditor> {
         child: paragraphs.length < 2 || media.isEmpty
             ? Padding(
                 padding: const EdgeInsets.all(Space.xl),
-                child: Text('Write two paragraphs or more (separated by an empty line) and attach a photo or video to link them.',
+                child: Text('Write two paragraphs with an empty line between them, and attach a photo or video.',
                     style: context.text.bodyMedium?.copyWith(color: nf.textMuted)),
               )
             : ListView(

@@ -598,7 +598,7 @@ class _CardDesignerSheetState extends ConsumerState<CardDesignerSheet> {
                   ? 'Measured from WAV and AIFF files; a decorative wave for other formats.'
                   : measured
                       ? 'Measured from ${sound.fileName ?? 'the sound file'}.'
-                      : 'Decorative: NEFORUM measures WAV and AIFF files, and draws a wave shaped by this file for other formats.'),
+                      : 'Measured from WAV and AIFF files; a decorative wave for other formats.'),
       if (w.visible) ...[
         _label(context, 'Style'),
         _chips(CardWaveformStyle.values, w.style, (s) => s.label, (s) => set((x) => x.copyWith(style: s)), keyPrefix: 'card-waveform-style'),
@@ -860,8 +860,7 @@ class _CardDesignerSheetState extends ConsumerState<CardDesignerSheet> {
                 placeHandle: on && x.blocks.any((b) => b.role == CardBlockRole.handle),
               )),
           key: const Key('card-place-clear'),
-          subtitle: 'On: the words and the handle go where no picture or other text is (set by Top, Middle, Bottom and the handle\'s place in the text card editor). '
-              'Off: they stay where their place and offsets put them.',
+          subtitle: 'Moves the words and the handle to a place no picture or other text covers.',
         ),
       if (element >= -2) ...[
         _label(context, 'Place'),

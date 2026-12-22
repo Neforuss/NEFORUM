@@ -39,9 +39,7 @@ class SyncSection extends ConsumerWidget {
           SettingRow(
             title: 'Sync between devices',
             description: available
-                ? 'NEFORUM keeps one encrypted file in a folder your cloud app syncs (OneDrive, Google Drive, Dropbox, iCloud Drive, '
-                    'Syncthing and more), on a WebDAV server (Nextcloud, Koofr, pCloud, a NAS...) or in an S3 bucket. Each device '
-                    'reads and writes it. The storage only ever sees the encrypted file; there is no NEFORUM server.'
+                ? 'One encrypted file in storage you already have: a folder your cloud app syncs, a WebDAV server or an S3 bucket. There is no NEFORUM server.'
                 : 'Not available in the demo workspace.',
             trailing: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
               FilledButton.icon(
@@ -93,7 +91,7 @@ class _OnRows extends ConsumerWidget {
         builder: (c) => AlertDialog(
           title: const Text('Turn off sync on this device?'),
           content: const Text(
-              'This device keeps everything it has and stops reading and writing the sync file. The file and your other devices are not changed.'),
+              'This device keeps everything and stops syncing. The file and your other devices are not changed.'),
           actions: [
             TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
             FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Turn off')),
@@ -521,8 +519,7 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
       builder: (c) => AlertDialog(
         title: const Text('Create a new sync file?'),
         content: const Text(
-            'Only do this on your first device. If NEFORUM.neforumsync is already in that place, cancel and use Choose the sync file instead. '
-            'If the picker asks whether to replace a file, do not replace it.'),
+            'Only on your first device. If NEFORUM.neforumsync is already there, cancel and use Choose the sync file. Never replace it.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Create it')),
@@ -623,15 +620,15 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
     }
     return [
       Text('Pick the storage you already use. Use the same one on every device.', style: context.text.bodyMedium),
-      group('Google Drive, directly', 'NEFORUM signs in to Google Drive itself with your own Google Cloud key. Works on every device: use it on all of them.',
+      group('Google Drive, directly', 'Signs in to Google Drive with your own Google Cloud key. Use it on every device.',
           SyncBackendKind.googleDrive),
       if (Env.isDesktop)
-        group('A cloud app on this computer', 'NEFORUM writes the file into a folder; your cloud app does the syncing.', SyncBackendKind.folder),
+        group('A cloud app on this computer', 'NEFORUM writes the file into a folder your cloud app syncs.', SyncBackendKind.folder),
       if (Env.isIOS)
-        group('iCloud Drive or a cloud app', 'Pick a folder, or the sync file, in the Files app; iCloud Drive or the cloud app does the syncing.',
+        group('iCloud Drive or a cloud app', 'Pick a folder or the sync file in the Files app.',
             SyncBackendKind.folder),
       if (Env.isAndroid)
-        group('A cloud app or a synced folder', 'Pick the sync file in a cloud app, or a folder on this phone that a sync app keeps in step.',
+        group('A cloud app or a synced folder', 'Pick the sync file in a cloud app, or a folder a sync app keeps in step.',
             SyncBackendKind.folder),
       group('WebDAV', 'NEFORUM reaches the server itself. Works on phones too.', SyncBackendKind.webdav),
       group('S3-compatible storage', 'NEFORUM reaches the bucket itself. Works on phones too.', SyncBackendKind.s3),
@@ -681,8 +678,7 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
         ]),
         const SizedBox(height: Space.xs),
         Text(
-          'Grayed out when choosing a folder? That app does not let other apps pick its folders. Choose the sync file there '
-          '(NEFORUM.neforumsync, which your computer makes), or create it there if this is your first device.',
+          'Folder grayed out? That app does not share its folders. Choose the sync file there (NEFORUM.neforumsync), or create it there if this is your first device.',
           style: context.text.bodySmall?.copyWith(color: nf.textMuted),
         ),
       ],
@@ -700,7 +696,7 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
         Text(
           _oauth != null && _oauthClientId == _c('clientId').text.trim()
               ? 'This device is signed in to Google Drive.'
-              : 'When you tap Turn on sync, Google asks you to sign in and to let NEFORUM see the files it makes.',
+              : 'When you tap Turn on sync, Google asks you to allow NEFORUM to see the files it makes.',
           style: context.text.bodySmall?.copyWith(color: nf.textMuted),
         ),
         if (_oauth != null && _oauthClientId == _c('clientId').text.trim())
@@ -749,7 +745,7 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           labelText: 'Passphrase',
-          helperText: 'The same on every device. First device: choose one (or generate it). Next devices: type it in.',
+          helperText: 'The same on every device. Choose or generate it on the first one.',
           helperMaxLines: 3,
           suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(
@@ -787,7 +783,7 @@ class _SyncSetupDialogState extends ConsumerState<SyncSetupDialog> {
         value: _saved,
         onChanged: _busy ? null : (v) => setState(() => _saved = v ?? false),
         title: const Text('I have written the passphrase down'),
-        subtitle: Text('Without it the sync file cannot be opened, by you or anyone: there is no recovery.',
+        subtitle: Text('Without it nobody can open the sync file: there is no recovery.',
             style: context.text.bodySmall?.copyWith(color: nf.textMuted)),
       ),
     ];

@@ -374,7 +374,7 @@ class _SymbolsTabState extends ConsumerState<SymbolsTab> with _GlyphChecks {
                         : 'Nothing here yet.')
                 : CustomScrollView(key: PageStorageKey('symbols-$_group-$searching'), slivers: [...slivers, const SliverToBoxAdapter(child: SizedBox(height: Space.xs))]),
       ),
-      if (anyUndrawn) const _Note('This device cannot show the characters marked with a plain icon. They still go out in your post, and show on devices that have them.'),
+      if (anyUndrawn) const _Note('This device cannot show characters marked with a plain icon. They still go out in your post.'),
       _DetailsBar(entry: _shown, favourite: _shown != null && favourites.contains(_shown!.text), onToggle: _shown == null ? null : () => toggleCharacterFavourite(ref, _shown!.text)),
     ]);
   }
@@ -395,7 +395,7 @@ class _DetailsBar extends StatelessWidget {
     final nf = context.nf;
     final e = entry;
     final codes = e == null
-        ? 'Point at a character to see its name. Long press or right-click to add it to your favourites.'
+        ? 'Point at a character for its name. Long press or right-click to add it to your favourites.'
         : [
             e.codePoints,
             if (e.altCode != null && Env.isWindows) 'Alt+${e.altCode}',
@@ -657,7 +657,7 @@ class _TextStylesTabState extends ConsumerState<TextStylesTab> with _GlyphChecks
     final networks = widget.showCosts ? _distinctRules(ref.watch(composerPreviewsProvider)) : const <({String name, TextRules rules})>[];
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _Note('Screen readers may spell styled letters one by one or skip them. Use them for a word or two, not a whole post.', key: Key('text-styles-note')),
+      const _Note('Screen readers may spell or skip styled letters. Use them for a word or two.', key: Key('text-styles-note')),
       Padding(
         padding: const EdgeInsets.fromLTRB(Space.md, Space.xs, Space.md, Space.sm),
         child: selected.isNotEmpty

@@ -56,22 +56,19 @@ class PostingSettingsSection extends ConsumerWidget {
       ),
       SettingChoice<PhotoFitMode>(
         title: 'When a photo does not fit a network',
-        description: 'Instagram takes photos from 4:5 (portrait) to 1.91:1 (wide), some networks only JPEG or files up to a size. '
-            'That network gets an adjusted copy; your photo stays as it is everywhere else.',
+        description: 'That network gets an adjusted copy. Your photo stays as it is everywhere else.',
         value: s.photoFit,
         onChanged: (v) => n.update((x) => x.copyWith(photoFit: v)),
         options: const [
-          (PhotoFitMode.pad, 'Add borders', 'Recommended. The whole photo stays, on a soft blur of its own colours.'),
-          (PhotoFitMode.color, 'Fill with its colours', 'The whole photo stays; the space around it is filled with its dominant colours, '
-              'flowing from its edges like Instagram stories. No black bars.'),
+          (PhotoFitMode.pad, 'Add borders', 'Recommended. The whole photo stays, on a soft blur of its colours.'),
+          (PhotoFitMode.color, 'Fill with its colours', 'The whole photo stays, and its colours flow into the space around it.'),
           (PhotoFitMode.crop, 'Crop it to fit', 'Cuts the edges, keeping the middle.'),
           (PhotoFitMode.off, 'Never change my photos', 'The network shows an error and you replace the photo yourself.'),
         ],
       ),
       SettingRow(
         title: 'Fill the whole frame',
-        description: 'Fit every photo to the frame these networks show it in, the way chosen above, so nothing is cut off and there '
-            'are no black bars: TikTok 9:16, Instagram 4:5 (stories 9:16). You can also switch it under the preview.',
+        description: 'Photos fill TikTok 9:16 and Instagram 4:5 (stories 9:16), the way chosen above.',
         enabled: s.photoFit != PhotoFitMode.off,
         below: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
           for (final id in const ['tiktok', 'instagram'])
@@ -89,10 +86,7 @@ class PostingSettingsSection extends ConsumerWidget {
       ),
       SettingRow(
         title: 'Write the caption on the first photo or video',
-        description: 'Your caption, set on the photo in the network\'s own font (TikTok Sans on TikTok, Instagram Sans on Instagram), '
-            'on a label clear of the network\'s buttons or in a block above the photo (Settings > Text cards sets the style). A video '
-            'gets the block above it: NEFORUM makes a copy in the network\'s 9:16 frame on this device. The caption is still posted as '
-            'text too. You can also switch it per post under the preview.',
+        description: 'On the photo or in a block above it (Settings > Text cards sets the style). A video gets the block above it. The caption is still posted as text too.',
         below: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
           for (final id in const ['tiktok', 'instagram'])
             FilterChip(
@@ -108,8 +102,7 @@ class PostingSettingsSection extends ConsumerWidget {
       // 1.4.1: Instagram stories
       SettingSwitch(
         title: 'Write the caption on the Instagram story too',
-        description: 'For Post + Story on Instagram: a story has no caption field, so its photo gets your caption written on it '
-            'as well, in the story\'s 9:16 frame and the same style. Only when the caption goes on Instagram\'s photo.',
+        description: 'For Post + Story, when the caption goes on Instagram\'s photo.',
         value: s.captionOnStory,
         onChanged: (v) => n.update((x) => x.copyWith(captionOnStory: v)),
       ),
@@ -117,10 +110,8 @@ class PostingSettingsSection extends ConsumerWidget {
       SettingSwitch(
         title: 'Shrink videos that are too big for a network',
         description: canShrink
-            ? 'When a video is over a network\'s size limit, NEFORUM makes a smaller copy for that network as it posts, just '
-                'under that network\'s own limit, on this device. Networks where the video fits get it as it is. A long video '
-                'takes a while to shrink.'
-            : 'This device cannot make video copies, so a video over a network\'s size limit has to be made smaller before you attach it.',
+            ? 'A network whose size limit the video is over gets a smaller copy, made on this device. Long videos take a while.'
+            : 'This device cannot make smaller copies. Shrink a video that is too big before you attach it.',
         value: s.shrinkOversizedVideos,
         onChanged: canShrink ? (v) => n.update((x) => x.copyWith(shrinkOversizedVideos: v)) : null,
       ),
@@ -129,27 +120,25 @@ class PostingSettingsSection extends ConsumerWidget {
       SettingChoice<ThreadMediaLayout>(
         key: const Key('thread-media-layout'),
         title: 'Media in a thread',
-        description: 'X, Bluesky, Mastodon and Misskey post each part with its own media. Other networks get all of it on the '
-            'first post. Switching keeps every photo and video in the part it is in.',
+        description: 'X, Bluesky, Mastodon and Misskey post media with each part. Other networks get all of it on the first post.',
         value: s.threadMediaLayout,
         onChanged: (v) => n.update((x) => x.copyWith(threadMediaLayout: v)),
         options: const [
-          (ThreadMediaLayout.perPart, 'Media for each part', 'Every part of a thread has its own Add media, and you swipe through each part\'s media under it.'),
-          (ThreadMediaLayout.singleTray, 'One media tray for the post', 'Everything is added under the first part. The Part chip on each item moves it to another part.'),
+          (ThreadMediaLayout.perPart, 'Media for each part', 'Every part has its own Add media.'),
+          (ThreadMediaLayout.singleTray, 'One media tray for the post', 'Everything goes under the first part. The Part chip on an item moves it.'),
         ],
       ),
       SettingSwitch(title: 'Add my hashtags to the text', description: 'Where the network has no separate tags field.', value: s.appendHashtags, onChanged: (v) => n.update((x) => x.copyWith(appendHashtags: v))),
-      SettingSwitch(title: 'Add my link to the text', description: 'Where the network has no link field and the link is not in the text yet.', value: s.appendLink, onChanged: (v) => n.update((x) => x.copyWith(appendLink: v))),
+      SettingSwitch(title: 'Add my link to the text', description: 'Where the network has no link field.', value: s.appendLink, onChanged: (v) => n.update((x) => x.copyWith(appendLink: v))),
       SettingSwitch(
         title: 'Mention @everyone on Discord',
-        description: 'Discord posts start with @everyone, which notifies everyone in the channel. '
-            'You can switch it for one post in Customize.',
+        description: 'Notifies everyone in the channel. You can switch it for one post in Customize.',
         value: s.discordMentionEveryone,
         onChanged: (v) => n.update((x) => x.copyWith(discordMentionEveryone: v)),
       ),
       SettingSwitch(
         title: 'Hand off when an API limit is reached',
-        description: 'If an account runs out of quota, NEFORUM opens the app for you instead of failing.',
+        description: 'NEFORUM opens the network\'s app for you instead of failing.',
         value: s.fallbackToHandoff,
         onChanged: (v) => n.update((x) => x.copyWith(fallbackToHandoff: v)),
       ),

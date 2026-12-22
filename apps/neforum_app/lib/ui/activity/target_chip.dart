@@ -174,20 +174,20 @@ Future<void> showTargetError(BuildContext context, WidgetRef ref, Post post, Pos
 
 /// The advice line under a failed target's message.
 String targetErrorAdvice(PublishError? e) => switch (e?.kind) {
-      PublishErrorKind.auth when e?.notAllowed == true => 'The network does not allow this. That does not mean the sign-in ended. The message above says what to change, if the network gave a reason. Then retry.',
+      PublishErrorKind.auth when e?.notAllowed == true => 'The network does not allow this. See its message above, then retry.',
       PublishErrorKind.network when e?.uploadInterrupted == true && (e!.retryable || e.isPartialThread || e.isPartialSeries) =>
-        'A slow connection or the server can end an upload early, and NEFORUM cannot tell which it was. Retry when nothing else is uploading, or use a smaller file.',
+        'The upload ended early. Retry when nothing else is uploading, or use a smaller file.',
       // The whole request went out and no answer came back.
-      PublishErrorKind.network when e?.uploadInterrupted == true => 'Look on the site first: it may be there. Retry only if it is not.',
+      PublishErrorKind.network when e?.uploadInterrupted == true => 'It may be on the site already. Look there first, and retry only if it is not.',
       PublishErrorKind.auth =>
-        'The sign-in expired or was revoked, and the keys NEFORUM holds could not renew it. Reconnect signs in again with what NEFORUM already has, so usually you only approve NEFORUM on the network\'s page. Then the post is retried.',
-      PublishErrorKind.quota => 'A posting limit was reached. Retry after it resets, or post this one by hand-off.',
-      PublishErrorKind.validation => 'The platform rejected the content. Customize the post for this network and retry.',
+        'The sign-in ended. Reconnect, and the post is retried.',
+      PublishErrorKind.quota => 'Posting limit reached. Retry later, or post this one by hand-off.',
+      PublishErrorKind.validation => 'The network rejected the content. Customize the post for it and retry.',
       // Connection drops, platform or media host outages, and posts the
       // platform had not finished preparing all land here.
-      PublishErrorKind.network => 'This is usually temporary: a connection problem or the platform being busy. Retry in a minute.',
+      PublishErrorKind.network => 'Usually temporary. Retry in a minute.',
       PublishErrorKind.configuration => 'Something needs setting up first (see the message above).',
-      PublishErrorKind.unsupported => 'This account type cannot do that. Try a different tier for this platform.',
-      PublishErrorKind.cancelled => 'Publishing was cancelled before this network got the post. Retry to post it now.',
-      _ => 'Retry, and if it keeps failing, copy the details above when reporting the problem.',
+      PublishErrorKind.unsupported => 'This account type cannot do that. Try another way to connect.',
+      PublishErrorKind.cancelled => 'Cancelled before this network got the post. Retry to post it.',
+      _ => 'Retry. If it keeps failing, copy the details above and report it.',
     };
