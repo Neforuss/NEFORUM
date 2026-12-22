@@ -201,14 +201,13 @@ class CaptionStyle {
             height: lineSpacing,
             color: color,
           );
-    final darkWords = color.computeLuminance() < 0.4;
-    // An outline covers what is close to the letters: the shadow reaches past it.
-    final blur = (10 + outlineWidth * 1.5) * unit;
+    // A light shadow only where nothing light is over it, outline included.
+    final darkWords = color.computeLuminance() < 0.4 && (outlineWidth <= 0 || Color(outlineColor).computeLuminance() < 0.4);
     return base.copyWith(
       fontWeight: bold ? FontWeight.w800 : null,
       fontVariations: bold && alias == null && resolved.variations.isNotEmpty ? const [FontVariation('wght', 800)] : null,
       shadows: shadow
-          ? [Shadow(color: darkWords ? const Color(0xB3FFFFFF) : const Color(0xB3000000), blurRadius: blur, offset: Offset(0, 2 * unit))]
+          ? [Shadow(color: darkWords ? const Color(0xB3FFFFFF) : const Color(0xB3000000), blurRadius: 10 * unit, offset: Offset(0, 2 * unit))]
           : null,
     );
   }

@@ -71,7 +71,6 @@ class CaptionOverlayLayout {
     final margin = 56 * u;
     final outline = style.outlineWidth * u;
     final padX = style.padding * u + outline;
-    var padY = style.padding * 0.6 * u + outline;
     var left = margin + safe.left * u;
     var right = size.width - margin - safe.right * u;
     if (style.bar) {
@@ -80,7 +79,6 @@ class CaptionOverlayLayout {
       final side = math.max(safe.left, safe.right) * u;
       left = margin + side;
       right = size.width - margin - side;
-      padY = math.max(padY, 18 * u + outline);
     }
     final top = margin + safe.top * u;
     final bottom = size.height - margin - safe.bottom * u;
@@ -90,6 +88,11 @@ class CaptionOverlayLayout {
     final look = style.bar ? style.copyWith(alignment: TextCardAlignment.center) : style;
 
     final lines = _fitWords(words, look, font, direction, u, maxW, maxH, largest: 60, smallest: 34, step: 3);
+    // How far tall letters (a capital with an accent) and their outline reach
+    // out of tightly set lines.
+    final reach = math.max(0.0, (1.5 - style.lineSpacing) / 2 * lines.fontSize) + outline;
+    var padY = style.padding * 0.6 * u + outline;
+    if (style.bar) padY = math.max(padY, math.max(18 * u + outline, reach));
     final boxW = lines.width + padX * 2, boxH = lines.height + padY * 2;
     final boxLeft = left + (right - left - boxW) * alignmentAnchor(look.alignment, direction);
     double topAt(CaptionPlacement p) => switch (p) {
@@ -97,9 +100,8 @@ class CaptionOverlayLayout {
           CaptionPlacement.middle => ((size.height - boxH) / 2).clamp(top, math.max(top, bottom - boxH)).toDouble(),
           _ => bottom - boxH,
         };
-    // Tight lines let letters and their outline reach out of the box: moved
-    // to an edge, the words stop where they still show whole.
-    final spill = math.max(0.0, (1.25 - style.lineSpacing) / 2 * lines.fontSize + outline - padY);
+    // Moved to an edge, the words stop where they still show whole.
+    final spill = math.max(0.0, reach - padY);
     final first = math.min(spill, math.max(0.0, (size.height - boxH) / 2));
     final last = math.max(first, size.height - boxH - first);
     double middleOf(double boxTop) => (boxTop + boxH / 2) / size.height;
@@ -133,17 +135,31 @@ class CaptionOverlayLayout {
   void dispose() => _words.dispose();
 }
 
-/// Words laid out at [fontSize], with the outline drawn under them.
+/// Words laid out at [fontSize], with the outline drawn under them, and under
+/// that the [shadow] of the outline.
 class _FittedWords {
-  _FittedWords(this.text, this.outline, this.fontSize);
+  _FittedWords(this.text, this.outline, this.fontSize, {this.shadow});
   final AlignedText text;
   final AlignedText? outline;
+  final Shadow? shadow;
   final double fontSize;
 
   double get width => text.width;
   double get height => text.height;
 
   void paint(Canvas canvas, Offset at) {
+    final outline = this.outline, shadow = this.shadow;
+    if (outline != null && shadow != null) {
+      // A text shadow has the shape of the letters, which the outline covers:
+      // this one has the outline's. The blur of a layer, so emoji cast it too.
+      canvas.saveLayer(
+          null,
+          Paint()
+            ..imageFilter = ui.ImageFilter.blur(sigmaX: shadow.blurSigma, sigmaY: shadow.blurSigma, tileMode: TileMode.decal)
+            ..colorFilter = ColorFilter.mode(shadow.color, BlendMode.srcIn));
+      outline.paint(canvas, at + shadow.offset);
+      canvas.restore();
+    }
     outline?.paint(canvas, at);
     text.paint(canvas, at);
   }
@@ -181,9 +197,10 @@ _FittedWords _fitWords(String words, CaptionStyle style, TextCardFont font, Text
     tp.dispose();
     tp = layout(fs, maxLines: maxLines);
   }
+  final look = style.textStyle(font, fs, unit: u);
   final outline = layoutOutline(
     words,
-    style: style.textStyle(font, fs, unit: u),
+    style: fillStyle(look, width: style.outlineWidth),
     width: style.outlineWidth * u,
     color: Color(style.outlineColor),
     alignment: style.alignment,
@@ -191,7 +208,7 @@ _FittedWords _fitWords(String words, CaptionStyle style, TextCardFont font, Text
     maxWidth: maxWidth,
     maxLines: maxLines,
   );
-  return _FittedWords(tp, outline, fs);
+  return _FittedWords(tp, outline, fs, shadow: outline == null ? null : look.shadows?.firstOrNull);
 }
 
 /// The safe area for a caption on a photo of [aspect] (width / height) on
