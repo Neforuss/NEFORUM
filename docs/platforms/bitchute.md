@@ -1,10 +1,10 @@
 # BitChute setup guide
 
-Finish publishing in BitChute.
+Publish in BitChute.
 
 ## Steps
 
-1. Choose **Video sites** > **BitChute**.
+1. **Add account > Video sites** > **BitChute**.
 2. Label (optional).
 3. Click **Add BitChute**.
 

@@ -94,7 +94,7 @@ If only role users see posts, **Publish** the app with a **Privacy policy URL**.
 
 For 1349245 accept the tester invite. Token Generator requires a public profile. NEFORUM checks `GET /v1.0/debug_token` (`debug_token`) and `GET /v1.0/me` (`/me`). Errors 190 or 10/200-299: reconnect with `threads_content_publish`. Redirects require `https://`, not `http://127.0.0.1` or `neforum://callback`. Paste the return address each time.
 
-Single-use codes and short tokens last 1 hour. `GET /access_token?grant_type=th_exchange_token` gives 60 days. Posting renews eligible tokens after 24 hours (`GET /refresh_access_token?grant_type=th_refresh_token`), measured from connection for unknown ages. After 60 days unrefreshed reconnect. Permissions extend with refresh but private profiles may need approval again after 90 days.
+Single-use codes and short tokens last 1 hour. `GET /access_token?grant_type=th_exchange_token` gives 60 days. Posting renews eligible tokens after 24 hours (`GET /refresh_access_token?grant_type=th_refresh_token`), measured from connection for unknown ages. After 60 days unrefreshed reconnect. Permissions extend with refresh but before March 22, 2027 private profiles may need approval again after 90 days.
 
 ### Posting
 
