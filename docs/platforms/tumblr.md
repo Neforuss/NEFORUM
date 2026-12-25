@@ -154,9 +154,9 @@ The share tool takes photos only as links, which is why a media host is needed. 
 
 Tumblr's website cannot receive files from another program, so NEFORUM:
 
-2. opens Tumblr's new post page: `https://www.tumblr.com/new/photo` for photos, `https://www.tumblr.com/new/video` for a video;
+1. opens Tumblr's new post page: `https://www.tumblr.com/new/photo` for photos, `https://www.tumblr.com/new/video` for a video;
 
-3. lets you click **Save media to Downloads** in the hand-off window.
+2. lets you click **Save media to Downloads** in the hand-off window.
 
 Paste the text, add the tags and click **Post now**.
 

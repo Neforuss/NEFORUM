@@ -4,16 +4,15 @@ Publish in Ko-fi.
 
 ## Steps
 
-1. Open **Accounts > Add account**.
-2. Under **Art and portfolios**, choose **Ko-fi**.
-3. Optionally label the account.
-4. Click **Add Ko-fi**.
+1. Open **Accounts > Add account > Art and portfolios** and choose **Ko-fi**.
+2. Optionally label the account.
+3. Click **Add Ko-fi**.
 
 ## More help
 
 ### Publish artwork
 
-1. Select **Post to > Artwork** and Ko-fi.
+1. Under **Post to > Artwork**, select Ko-fi.
 2. Add up to 8 images, a title, the text and tags.
 3. Click **Post to**. NEFORUM opens <https://ko-fi.com/> and puts the text on the clipboard.
 4. Sign in to Ko-fi if asked.

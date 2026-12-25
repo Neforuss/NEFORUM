@@ -12,13 +12,13 @@ Publish in 500px.
 
 ### Publish artwork
 
-1. Select **Post to > Artwork** and 500px.
+1. Under **Post to > Artwork**, select 500px.
 2. Add up to 30 photos, a title, the description and keywords as tags.
 3. Set the rating.
 4. Click the **Post to** button. NEFORUM copies the description to the clipboard.
-5. On a phone, pick **500px** in the share sheet. On a computer, NEFORUM opens <https://500px.com/>; sign in if asked.
+5. On mobile, select **500px** in sharing options. Desktop opens <https://500px.com/>; sign in if asked.
 6. Click **Upload** at the top right.
-7. On a computer, click **Save media to Downloads** in the hand-off window and add the photos to the uploader.
+7. On desktop, click **Save media to Downloads** and add the photos to the uploader.
 8. Copy the **Title** into the title field and paste the description.
 9. Copy the **Tags** into the keywords field.
 10. Choose a category, and the location, licence and privacy you want.

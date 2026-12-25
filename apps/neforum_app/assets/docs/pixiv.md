@@ -4,24 +4,23 @@ Publish in pixiv.
 
 ## Steps
 
-1. Open **Accounts > Add account**.
-2. Under **Art and portfolios**, choose **pixiv**.
-3. Optionally type a label, for example your pixiv name.
-4. Click **Add pixiv**.
+1. Open **Accounts > Add account > Art and portfolios** and choose **pixiv**.
+2. Label (optional).
+3. Click **Add pixiv**.
 
 ## More help
 
 ### Publish artwork
 
-1. Select **Post to > Artwork** and pixiv.
-2. Add your images (in page order), a title, the caption and up to 10 tags.
-3. Set the rating and **Made with AI**.
-4. Click **Post to** to copy the caption.
-5. On a phone, pick **pixiv** in the share sheet. On a computer, NEFORUM opens <https://www.pixiv.net/illustration/create>; sign in if asked.
-6. On a computer, click **Save media to Downloads** in the hand-off window and pick the images in pixiv's file picker. Drag the thumbnails to set the page order.
-7. Copy the **Title** into **Title**.
-8. Paste the caption into **Caption**.
-9. Copy the **Tags** into **Tags**.
+1. Under **Post to > Artwork**, select pixiv.
+2. Add your images (in page order), title, caption and up to 10 tags.
+3. Set rating and **Made with AI**.
+4. Click **Post to** to copy caption.
+5. On mobile, select **pixiv** in sharing options. Desktop opens <https://www.pixiv.net/illustration/create>; sign in if asked.
+6. On desktop, click **Save media to Downloads** and pick the images in pixiv's file picker. Drag the thumbnails to set the page order.
+7. Copy **Title**.
+8. Paste **Caption**.
+9. Copy **Tags**.
 10. Set **Age restriction**:
     - General: **All ages**.
     - Mature: **All ages**, and tick the box for slightly sexual content. Choose **R-18** if pixiv's rules call for it.
