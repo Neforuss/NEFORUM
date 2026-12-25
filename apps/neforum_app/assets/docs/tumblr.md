@@ -45,6 +45,8 @@ These steps set up "Your own API keys". Registering the app takes about a minute
 2. In **Accounts > Add > Tumblr > Your own API keys**, paste both app keys, **Token** into **OAuth Token**, and **Token Secret** into **OAuth Token Secret**. Set **Blog name** for a side blog. **Connect** checks your blog list without a browser or redirect.
 3. Use the same four keys on each device or copy them with **Settings > Move to another device**. Anyone holding them can post to your blogs. Remove the app's Tumblr access to revoke them. Correct clock drift of more than a few minutes if Tumblr rejects the keys.
 
+Each token belongs to your user and app: the same keys work for all your blogs. Reconnect an existing account with keys to replace its browser sign-in and keep its posts associated.
+
 Browser sign-in lasts 42 minutes. After 42 days of inactivity, or if access was revoked, click **Reconnect**. Renewal on one device invalidates another device's copy. OAuth 1.0a keys require no renewal and have no published lifetime. Your Secret Key stays in secure storage and is sent only to Tumblr.
 
 ### Hand-off
@@ -67,9 +69,9 @@ Text, photo, video and link are automatic. For others, open **Customize for Tumb
 ### Automatic posting
 
 - One paragraph per line, split at spaces above 4,096 characters. Maximum 524,288 characters per post. Title becomes a heading. Inline links are clickable; the post link becomes a preview and source. Tags occupy their own field, with commas converted to spaces.
-- Up to 30 RGB images: JPEG/PNG/WEBP 20 MB each, GIF 10 MB. CMYK is refused. One MP4/MOV up to 500 MB and 10 minutes. Wait until the previous video finishes processing.
-- Set `state` to `published` (default), `queue`, `draft` or `private`. Private visibility creates a private post. **Unlisted and followers-only publish publicly.** No reply threads, content warnings or mature community labels.
-- Scheduling sends `state` `queue` with `publish_on` immediately. Edits, rescheduling, deletion and publish-now first remove the queued copy via `/post/delete`. Drafts, private posts and posts due within 5 minutes plus upload time stay scheduled locally. If a queued item disappears within 5 minutes of publication, it may already be live.
+- Up to 30 RGB images: JPEG/PNG/WEBP 20 MB each, GIF 10 MB. CMYK is refused. One MP4/MOV up to 500 MB and 10 minutes. If Tumblr says "still processing your previous video", NEFORUM retries a few minutes later.
+- Set `state` to `published` (default), `queue`, `draft` or `private`. Private visibility creates a private post. **Unlisted and followers-only publish publicly.** Long text stays in one post. Set mature community labels on tumblr.com after posting; the API lacks content warnings and labels.
+- Scheduling sends `state` `queue` with `publish_on` immediately. Edits, rescheduling, deletion and publish-now first remove the queued copy via `/post/delete`. Drafts, private posts and posts due within 5 minutes plus upload time stay scheduled locally. Publication replaces the queued post ID, so scheduled posts link to your blog. If a queued item disappears within 5 minutes of publication, it may already be live.
 
 ### Limits
 

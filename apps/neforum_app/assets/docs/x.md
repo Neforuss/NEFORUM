@@ -19,7 +19,7 @@ Allow about 10 minutes for setup.
 
 ### Sign-in and permissions
 
-Scopes: `tweet.read tweet.write users.read media.write offline.access`. Renewing the two-hour sign-in invalidates other devices' copies without Sync. Reconnect after about six months of inactivity or if X "refused to renew the sign-in". Tokens and secrets stay in your device's secret store.
+Scopes: `tweet.read tweet.write users.read media.write offline.access`. Renewing the two-hour sign-in invalidates other devices' copies without Sync. Reconnect after about six months of inactivity or if X "refused to renew the sign-in". Client ID and sign-in method stay in account settings. Removing a browser-connected account revokes its token at X. Removing a keys account leaves the keys active on other devices. To switch methods, reconnect the same account with keys; existing posts retain their account. Tokens and secrets stay in your device's secret store.
 
 X stops accepting **OAuth 1.0a on 31 January 2027**. Reconnect by browser before then; NEFORUM warns you and does not use token exchange. Until then, four non-renewing keys support the same posts, replies, uploads, status checks, alt text and profile reads across devices:
 
@@ -33,12 +33,12 @@ X stops accepting **OAuth 1.0a on 31 January 2027**. Reconnect by browser before
 - Self-serve apps can post immediately after funding, without review. Successful posts cost about **$0.015**, or **$0.20 with a URL**. Credits never expire and are nonrefundable (EU/UK: 14-day withdrawal right). Configure spending limits and auto-recharge in the console. Saving an eligible card may earn a one-time starter credit.
 - No free API tier for new developers. The former Free tier received a one-time $10 voucher; the former $200/month Basic plan migrated to credits. Self-serve apps cannot quote-post, like or follow.
 - Maximum 100 posts per user per 15 minutes and 10,000 per app per 24 hours. Adjust NEFORUM's `x.posts_per_month` warning (default 500) in account settings. Pay-per-use has no fixed monthly cap. NEFORUM cannot see your balance. **CreditsDepleted** (HTTP 402) offers hand-off.
-- X rejects duplicate text posted close together. If a thread fails midway, check which parts posted. NEFORUM reports them and avoids automatic retries.
+- X rejects duplicate text posted close together. Its policy forbids identical or very similar posts across accounts. Polls, communities, quote posts and editing are unsupported. If a thread fails midway, check which parts posted. NEFORUM reports them and avoids automatic retries.
 
 ### Text and media
 
 - Free accounts: 280 characters. Most Latin, Greek and Cyrillic characters count as 1; Chinese, Japanese, Korean and each emoji as 2; links as 23. Overflow becomes numbered replies.
-- X Premium (Basic, Premium, Premium+ and The X Subscription): **25,000 characters**, video up to **125 minutes and 16 GB**. Correct the account setting or choose **Ask X again** (one billed profile read). See [paid plans](../paid-tiers.md).
+- X Premium (Basic, Premium, Premium+ and The X Subscription): **25,000 characters**, video up to **125 minutes and 16 GB**. NEFORUM reads the plan when connecting with keys (account card: **Read from X**). Correct it there or choose **Ask X again** (one profile read). For hand-off, select the plan during setup or on the account card. See [paid plans](../paid-tiers.md).
 - Up to 20 mixed photos/videos per post, in order. Overflow continues in replies. If X rejects 20, NEFORUM retries immediately with 4 photos or 1 video per reply, reusing uploads and keeping that limit for 7 days.
 - JPEG, PNG, WEBP or static GIF: 5 MB each. Animated GIF: 15 MB, alone. MP4/MOV: 20 minutes and 8 GB without Premium. Phones may run out of memory loading large videos.
 - Photo/GIF alt text: 1000 characters. Set `replySettings` to `following`, `mentionedUsers`, `subscribers` or `verified`. NEFORUM schedules locally and uploads when due; X keeps uploads for 24 hours.
