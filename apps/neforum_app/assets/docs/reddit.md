@@ -53,6 +53,8 @@ Scopes `identity`, `submit`, `read`, `mysubreddits`, `flair`. Secure storage hol
 
 Hand-off: `reddit.com/submit`, `https://www.reddit.com/r/<subreddit>/submit?title=…&text=…`, `https://www.reddit.com/submit?…`, `?text=`, `?url=`, `?title=…&url=…`, Android `com.reddit.frontpage`.
 
+Reddit documents arbitrary redirect URIs for installed apps. Only `http://localhost:8080` has independent confirmation. Report a rejected callback.
+
 ### Sources
 
 - https://www.reddit.com/dev/api/oauth (endpoint reference: `/api/submit`, `/api/comment`, scopes)
