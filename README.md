@@ -48,7 +48,7 @@ Get NEFORUM from **[neforus.com/neforum](https://neforus.com/neforum/)** or the 
 
 | Platform | File | Good to know |
 |---|---|---|
-| Windows 10 or 11 | `NEFORUM-Setup-1.4.4.exe` | A normal installer |
+| Windows 10 or 11 | `NEFORUM-Setup-1.5.0.exe` | A normal installer |
 | macOS 10.15 or newer | `NEFORUM-macOS.dmg` | The first time, allow it in System Settings → Privacy & Security → **Open Anyway** |
 | Android 7 or newer | `neforum-android.apk` | Allow installing from your browser or file manager |
 | iPhone and iPad | `neforum-ios-unsigned.ipa` | You sign it yourself: [step by step](docs/install-iphone.md). Install over Wi-Fi if your sideloading app shows 192.0.0.2 |

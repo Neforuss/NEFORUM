@@ -44,7 +44,7 @@ flutter build ios --release --dart-define=NEFORUM_MOBILE=true
 flutter build linux --release
 ```
 
-Every push builds all platforms with [GitHub Actions](../.github/workflows/build.yml). A version tag (`v1.4.4`) builds them into a release, which stays a draft until the version is on neforus.com and is then published, with a build attestation for every file (`gh attestation verify <file> --repo Neforuss/NEFORUM`) and `SHA256SUMS`. Code signing is set up through free routes only; see [docs/signing.md](signing.md).
+Every push builds all platforms with [GitHub Actions](../.github/workflows/build.yml). A version tag (`v1.5.0`) builds them into a release, which stays a draft until the version is on neforus.com and is then published, with a build attestation for every file (`gh attestation verify <file> --repo Neforuss/NEFORUM`) and `SHA256SUMS`. Code signing is set up through free routes only; see [docs/signing.md](signing.md).
 
 ## Project layout
 
