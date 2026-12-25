@@ -4,7 +4,7 @@ Finish publishing in BitChute.
 
 ## Steps
 
-1. When adding an account, choose **Video sites** > **BitChute**.
+1. Choose **Video sites** > **BitChute**.
 2. Label (optional).
 3. Click **Add BitChute**.
 
