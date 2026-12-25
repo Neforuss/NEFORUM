@@ -354,7 +354,7 @@ Images and videos cannot be prefilled on the web; on a phone they go through the
     try {
       me = await ThreadsApi(ctx.http, token, delay: _delay, log: ctx.log).me();
     } on AdapterException catch (e) {
-      throw _tokenRefused(e.error, advice: '. Generate a new one and paste all of it.', field: fieldAccessToken);
+      throw _tokenRefused(e.error, advice: '. Generate a new token and paste all of it.', field: fieldAccessToken);
     }
     final info = await ThreadsApi.debugToken(ctx.http, token, log: ctx.log);
     if (info != null && !info.isValid) {

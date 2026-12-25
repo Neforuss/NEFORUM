@@ -820,7 +820,7 @@ void main() {
             'error': {'message': message, 'type': 'OAuthException', 'code': code}
           });
           expect(e.kind, PublishErrorKind.auth);
-          expect(e.notAllowed, isTrue);
+          expect(refusesSignIn(e), code == 190 || code == 102, reason: 'a token that is gone still offers Reconnect');
           expect(e.retryable, isFalse);
           expect(e.message, 'Creating the Threads post: $threadsEligibilityMessage');
           expect(e.raw, contains(message));
@@ -852,6 +852,11 @@ void main() {
           ('The image_url must be a public address', 100),
           ('Text must be at most 500 characters', 100),
           ('Error 180 for user 1849', 1),
+          ('Please wait at least 18 minutes', 1),
+          ('This account must wait at least 18 minutes', 1),
+          ('The video must be under 18 MB', 100),
+          ('Only public profiles get more calls', 4),
+          ('The profile must be public', 613),
         ]) {
           expect(threadsSaysNotEligible(text, code: code), isFalse, reason: text);
         }
