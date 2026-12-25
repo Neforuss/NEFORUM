@@ -207,6 +207,8 @@
     },
     linkedin: { root: dialog, postSelectors: ['.share-actions__primary-action'] },
     reddit: {
+      title: () => waitFor(() => findField(/\btitle\b/i), { timeout: 6000 }),
+      prefer: ['input', 'drop'],
       postSelectors: ['#inner-post-submit-button', '#submit-post-button'],
       manualPublish: 'Reddit asks for a community and often a flair: choose them, then post.',
     },
