@@ -93,7 +93,7 @@ If only role users see posts, **Publish** the app with a **Privacy policy URL**.
 
 ### Access and hosting
 
-Dashboard tokens last 60 days. Paste a fresh complete token on 190. Browser codes work once for 1 hour. `POST https://api.instagram.com/oauth/access_token` then `GET /access_token?grant_type=ig_exchange_token` gives 60 days. App secret isn't kept. NEFORUM renews when posting after 24 hours, then roughly weekly (`GET /refresh_access_token?grant_type=ig_refresh_token`). Reconnect after 60 days without renewal.
+Dashboard tokens last 60 days. Paste a fresh complete token on 190. Browser codes work once for 1 hour. `POST https://api.instagram.com/oauth/access_token` then `GET /access_token?grant_type=ig_exchange_token` gives 60 days. App secret isn't kept. NEFORUM renews when posting after 24 hours, then roughly weekly (`GET /refresh_access_token?grant_type=ig_refresh_token`). Reconnect after 60 days without renewal (about 53 to 60 days after your last post). Until its first renewal, a pasted token has at most 60 days left.
 
 Even text becomes an image on a public media host. Use **Settings > Media hosting**. Serve direct files without redirects, bot checks or expired links. Check host after two failures (500) or 9004/2207052. Scheduling stays local. Containers expire after 24 hours. Processing beyond about five minutes may fail.
 
@@ -101,7 +101,7 @@ Even text becomes an image on a public media host. Use **Settings > Media hostin
 
 - Captions 2,200 characters, 30 hashtags, 20 mentions. Links aren't clickable. Photo alt text 1,000 characters. One video becomes a Reel (`media_type=REELS`). Carousels crop 2 to 10 items to the first ratio.
 - JPEG, 8 MB, 4:5 to 1.91:1, width 320 to 1440. No raw PNG/GIF/WebP/MPO/JPS. For 3:4 or other mismatches use **Settings > Posting > When a photo does not fit a network**. **Add borders** keeps all, **Crop it to fit** cuts edges, **Never change my photos** risks rejection. Hand-off crops in Instagram.
-- MOV/MP4 Reels 3 seconds to 15 minutes, 300 MB, 23 to 60 fps, width 1920 maximum, prefer 9:16. Story video 3 to 60 seconds, 100 MB. GIFs convert to silent H.264 MP4 at 30 fps, 5 to 60 seconds, 4:5 feed or 9:16 Story with **Fill the whole frame**.
+- MOV/MP4 Reels 3 seconds to 15 minutes, 300 MB, 23 to 60 fps, width 1920 maximum, prefer 9:16. Story video 3 to 60 seconds, 100 MB. GIFs convert to silent H.264 MP4 at 30 fps, 5 to 60 seconds, 4:5 feed or 9:16 Story with **Fill the whole frame**. Animated GIFs keep their timing and loop to reach 5 seconds. A single GIF becomes a Reel, a carousel GIF a video item, and a Story GIF a video Story. Static GIFs become JPEGs. Linux and Windows N without Media Feature Pack send only the first frame when video conversion is unavailable. **Never change my photos** stops a GIF post. Hand-off passes the original GIF. Other photo adjustments include Threads (1:10 to 10:1), Telegram (width + height up to 10000), LinkedIn (under 36 million pixels) and X (5 MB).
 - **Post + Story** sends both. Story takes one photo or video, no caption, alt text or link/post stickers. **Caption on photo** writes onto Story photos too. Disable **Write the caption on the Instagram story too** in Settings > Posting or caption editor.
 
 ### Errors

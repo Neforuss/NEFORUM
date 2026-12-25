@@ -4,6 +4,8 @@ API posts spend your X credits. Hand-off is free.
 
 ## Steps
 
+Allow about 10 minutes for setup.
+
 1. Sign in at **https://console.x.com** with an X account you own. Accept the Developer Agreement and pay-per-use terms. Open billing and **buy credits**. Set a monthly spending limit if desired.
 2. Create a **Project**, then an **App** inside it. Open **User authentication settings** and configure **OAuth 2.0**:
    - **App permissions:** *Read and write*.
