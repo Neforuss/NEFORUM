@@ -53,12 +53,15 @@ enum SignInRiskKind {
 /// One network a post may miss, in words.
 @immutable
 class SignInRisk {
-  const SignInRisk({required this.accountId, required this.platformId, required this.network, required this.kind, required this.text});
+  const SignInRisk({required this.accountId, required this.platformId, required this.network, required this.kind, required this.text, this.probable = false});
   final String accountId;
   final String? platformId;
   final String network;
   final SignInRiskKind kind;
   final String text;
+
+  /// The sign-in has ended by estimate only: the network may still take it.
+  final bool probable;
 
   /// The post can miss the network. Only what the platform already holds goes
   /// out regardless.
@@ -80,7 +83,8 @@ SignInRisk? signInRiskFor({
   bool heldNow = false,
   bool willHold = false,
 }) {
-  SignInRisk risk(SignInRiskKind kind, String text) => SignInRisk(accountId: accountId, platformId: account?.platformId, network: network, kind: kind, text: text);
+  SignInRisk risk(SignInRiskKind kind, String text) => SignInRisk(
+      accountId: accountId, platformId: account?.platformId, network: network, kind: kind, text: text, probable: kind == SignInRiskKind.ended && (status?.about ?? false));
   if (account == null) return risk(SignInRiskKind.accountRemoved, 'An account of this post was removed, so the post cannot reach it. Edit the post or connect the account again.');
   if (!account.enabled && !heldNow) return risk(SignInRiskKind.accountOff, '$network is switched off, so this post skips it.');
   final s = status;

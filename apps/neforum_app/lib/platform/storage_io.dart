@@ -16,6 +16,22 @@ Future<AppStorage> openAppStorage({String? overrideDir}) async {
   return _IoStorage(dir.path);
 }
 
+/// Opens the file and reads one byte: enough to tell a missing, empty or
+/// locked file from a good one, whatever its size.
+Future<bool> canReadMedia(AppStorage storage, String path) async {
+  try {
+    if (storage is! _IoStorage) return (await storage.readMedia(path)).isNotEmpty;
+    final file = await File(path).open();
+    try {
+      return (await file.read(1)).isNotEmpty;
+    } finally {
+      await file.close();
+    }
+  } on Object {
+    return false;
+  }
+}
+
 class _IoStorage implements AppStorage {
   _IoStorage(this.dataDir);
 

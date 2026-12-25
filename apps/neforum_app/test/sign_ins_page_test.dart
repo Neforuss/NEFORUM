@@ -697,7 +697,10 @@ void main() {
 
       await t.tap(find.textContaining(RegExp(r'^Schedule( for|$)')));
       await _settle(t);
-      expect(find.text('LinkedIn may miss this post'), findsOneWidget);
+      // 1.5: asked in the ready check, once, with a way to fix it.
+      expect(find.text('Check before scheduling'), findsOneWidget);
+      expect(find.text('Sign-in ends before this post'), findsOneWidget);
+      expect(find.text('LinkedIn may miss this post'), findsNothing);
       await t.tap(find.text('Go back'));
       await _settle(t);
       var posts = (await t.runAsync(() => s.posts.all()))!;
@@ -726,7 +729,7 @@ void main() {
       await t.tap(find.textContaining(RegExp(r'^Schedule( for|$)')));
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await _settle(t);
-      expect(find.text('LinkedIn may miss this post'), findsNothing);
+      expect(find.text('Check before scheduling'), findsNothing);
       expect((await t.runAsync(() => s.posts.all()))!, hasLength(1));
       await _end(t);
     });

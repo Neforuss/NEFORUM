@@ -7,6 +7,15 @@ import 'storage.dart';
 /// Web preview: everything stays in memory for the tab's lifetime.
 Future<AppStorage> openAppStorage({String? overrideDir}) async => _MemoryStorage();
 
+/// In memory already, so reading it costs nothing.
+Future<bool> canReadMedia(AppStorage storage, String path) async {
+  try {
+    return (await storage.readMedia(path)).isNotEmpty;
+  } on Object {
+    return false;
+  }
+}
+
 class _MemoryStorage implements AppStorage {
   final Map<String, Object> _json = {};
   final Map<String, Uint8List> _media = {};

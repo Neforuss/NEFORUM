@@ -31,3 +31,7 @@ abstract class AppStorage {
 }
 
 Future<AppStorage> openAppStorage({String? overrideDir}) => impl.openAppStorage(overrideDir: overrideDir);
+
+/// Whether [storage] still has the media file at [path] and can read it,
+/// without loading a whole video where the platform allows that.
+Future<bool> canReadMedia(AppStorage storage, String path) => impl.canReadMedia(storage, path);

@@ -1839,11 +1839,20 @@ class PostActions {
   /// can still be edited ([_editedPost]), otherwise as a new post, under [id]
   /// when given. Throws [EditedPostPublishedException], and saves nothing, when
   /// [id] is the edited post's and that post went out since [id] was chosen.
-  Future<Post> _save(PostStatus status, {String? id}) async {
+  ///
+  /// 1.5: the accounts in [without] are left out of the saved post and stay
+  /// chosen in the composer. One that already has the edited post stays in it.
+  Future<Post> _save(PostStatus status, {String? id, Set<String> without = const {}}) async {
     final s = ref.read(servicesProvider);
-    final c = ref.read(composerProvider);
+    var c = ref.read(composerProvider);
     final now = DateTime.now();
     final edited = await _editedPost(c);
+    if (without.isNotEmpty) {
+      c = c.copyWith(selected: {
+        for (final x in c.selected)
+          if (!without.contains(x) || (edited?.targetFor(x)?.isDone ?? false)) x,
+      });
+    }
     final postId = id ?? edited?.id ?? _uuid.v7();
     if (edited == null && postId == c.editingPostId && await s.posts.get(postId) != null) throw const EditedPostPublishedException();
     // Only the post being edited is saved over, and only its own outcomes stay.
@@ -1951,18 +1960,20 @@ class PostActions {
   /// Throws [SchedulePassedException], and saves nothing, when a network still
   /// to go has a time that has passed: the scheduler would send it at once. A
   /// composer can hold such a time for as long as its draft stays open.
-  Future<Post> schedule() async {
+  ///
+  /// The accounts in [without] are left out ([_save]).
+  Future<Post> schedule({Set<String> without = const {}}) async {
     final c = ref.read(composerProvider);
     // A post that went out since it was opened is scheduled as a new one, every
     // network included ([_save]).
     final existing = await _editedPost(c);
     final now = ref.read(scheduleClockProvider)();
-    for (final id in c.selected) {
+    for (final id in c.selected.difference(without)) {
       if (existing?.targetFor(id)?.isDone ?? false) continue;
       final at = c.overrides[id]?.scheduledAt ?? c.scheduledAt;
       if (at != null && !scheduleTimeAccepted(at, now)) throw const SchedulePassedException();
     }
-    final p = await _save(PostStatus.scheduled);
+    final p = await _save(PostStatus.scheduled, without: without);
     await ref.read(schedulerProvider).planReminders(p);
     _delegate(p);
     return p;
@@ -1982,7 +1993,9 @@ class PostActions {
   /// edited ([isEditablePost]). Words written over a post that went out since it
   /// was opened are a new post: saved over it, they would keep its networks'
   /// outcomes, go to no network and be recorded as posted with its links.
-  Future<Post> publishNow() async {
+  ///
+  /// The accounts in [without] are left out ([_save]).
+  Future<Post> publishNow({Set<String> without = const {}}) async {
     final run = ref.read(publishRunProvider.notifier);
     run.prepare();
     final s = ref.read(servicesProvider);
@@ -2008,7 +2021,7 @@ class PostActions {
       try {
         // Every network goes now: the times per network go too, so a network
         // that fails is retried after its backoff, not at its old time.
-        p = (await _save(PostStatus.publishing, id: id)).withoutSchedule();
+        p = (await _save(PostStatus.publishing, id: id, without: without)).withoutSchedule();
         await s.posts.upsert(p);
       } on Object catch (e) {
         // Nothing is publishing: the post keeps its previous state, if any.
@@ -2018,7 +2031,7 @@ class PostActions {
       }
       ref.read(composerProvider.notifier).reset();
       await ref.read(composerDraftKeeperProvider)?.keep(ref.read(composerProvider));
-      return await publishExisting(p.id, accountIds: c.selected);
+      return await publishExisting(p.id, accountIds: c.selected.difference(without));
     } finally {
       unawaited(keeper.end(id));
     }

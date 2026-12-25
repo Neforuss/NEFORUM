@@ -50,9 +50,8 @@ class ComposerActionBar extends ConsumerWidget {
       why = 'Write something or add media first';
     } else if (targets == 0) {
       why = 'Pick at least one account under "Post to"';
-    } else if (r.blocked > 0) {
-      why = '${r.blocked} ${r.blocked == 1 ? 'network needs' : 'networks need'} attention; see the previews';
     }
+    // Blocked networks no longer disable Post: the ready check runs on press.
 
     final summary = Wrap(spacing: Space.md, runSpacing: Space.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (r.ready > 0) _Dot(color: nf.success, label: '${r.ready} ready'),
