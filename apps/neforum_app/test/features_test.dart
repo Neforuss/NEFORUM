@@ -510,4 +510,32 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('a move refused after a network gave its copy back hands the copy over again, at the old time', (tester) async {
+    final services = (await tester.runAsync(() => AppServices.create(demo: true, storage: _MemoryStorage())))!;
+    final post = (await services.posts.get('demo-post-3'))!;
+    final masto = post.targets.firstWhere((t) => t.isHeldByPlatform).accountId;
+    final when = DateTime.now().add(const Duration(days: 9));
+    // The time picked passes while the copy is taken back.
+    var clock = DateTime.now();
+    final released = services.posts.changes.listen((_) => clock = when);
+    addTearDown(released.cancel);
+    final c = ProviderContainer(overrides: [
+      servicesProvider.overrideWithValue(services),
+      scheduleClockProvider.overrideWithValue(() => clock),
+    ]);
+    addTearDown(c.dispose);
+    final actions = c.read(postActionsProvider);
+    await tester.runAsync(() async {
+      await expectLater(actions.reschedule(post, when), throwsA(isA<MoveRefused>()));
+      await actions.settle();
+    });
+    final kept = (await services.posts.get('demo-post-3'))!;
+    expect(clock, when, reason: 'the copy was taken back');
+    expect(kept.scheduledAt, post.scheduledAt);
+    expect(kept.targetFor(masto)!.status, TargetStatus.heldByPlatform);
+    expect(kept.targetFor(masto)!.result!.scheduledFor, post.dueAtFor(post.targetFor(masto)!));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

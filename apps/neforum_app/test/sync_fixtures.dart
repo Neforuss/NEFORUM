@@ -127,6 +127,7 @@ AppSettings populatedSettings() => AppSettings(
       browserOpenInFirst: false,
       photoFit: PhotoFitMode.crop,
       fillFramePlatforms: const ['tiktok'],
+      postingSlots: const ['09:00 135'], // 1.5
       captionPhotoPlatforms: const ['instagram'],
       captionOnStory: false, // 1.4.1
       movedAccountIds: const ['moved-1'],

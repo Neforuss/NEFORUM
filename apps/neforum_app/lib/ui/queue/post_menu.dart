@@ -39,18 +39,7 @@ List<PostMenuAction> postMenuActions(BuildContext context, WidgetRef ref, Post p
           final done = await guardHeldCopies(context, () => actions.unschedule(p));
           if (done != null && context.mounted) showToast(context, 'Moved to drafts', icon: Icons.inventory_2_outlined);
         } else {
-          // Nothing moves to where it misses a network without the person being told.
-          final risks = signInRisksOfReschedule(
-            p,
-            when,
-            accounts: ref.read(accountListProvider),
-            statuses: ref.read(signInStatusesProvider).value ?? const {},
-            registry: ref.read(registryProvider),
-            settings: ref.read(settingsProvider),
-            now: ref.read(signInClockProvider)(),
-          );
-          if (!await confirmSignInRisks(context, risks) || !context.mounted) return;
-          final done = await guardHeldCopies(context, () => actions.reschedule(p, when));
+          final done = await reschedulePost(context, ref, p, when);
           if (done != null && context.mounted) {
             final format = TimeFormatting.from(ref.read(settingsProvider), context);
             showToast(context, 'Scheduled for ${format.scheduled(when)}', icon: Icons.event_available_rounded);
@@ -68,6 +57,22 @@ List<PostMenuAction> postMenuActions(BuildContext context, WidgetRef ref, Post p
     }),
     PostMenuAction('Delete', Icons.delete_outline_rounded, () => confirmDeletePost(context, ref, p), destructive: true),
   ];
+}
+
+/// Moves [p] to [when], after asking about the networks it would miss there.
+/// Null when it stayed where it was; the person has been told why.
+Future<Post?> reschedulePost(BuildContext context, WidgetRef ref, Post p, DateTime when) async {
+  final risks = signInRisksOfReschedule(
+    p,
+    when,
+    accounts: ref.read(accountListProvider),
+    statuses: ref.read(signInStatusesProvider).value ?? const {},
+    registry: ref.read(registryProvider),
+    settings: ref.read(settingsProvider),
+    now: ref.read(signInClockProvider)(),
+  );
+  if (!await confirmSignInRisks(context, risks) || !context.mounted) return null;
+  return guardHeldCopies(context, () => ref.read(postActionsProvider).reschedule(p, when));
 }
 
 Future<bool> confirmDeletePost(BuildContext context, WidgetRef ref, Post p) async {
@@ -113,6 +118,9 @@ Future<T?> guardHeldCopies<T>(BuildContext context, Future<T> Function() action)
     return await action();
   } on HeldCopiesException catch (e) {
     if (context.mounted) await showHeldCopiesDialog(context, e);
+    return null;
+  } on MoveRefused catch (e) {
+    if (context.mounted) showToast(context, e.message, icon: Icons.info_outline_rounded);
     return null;
   }
 }

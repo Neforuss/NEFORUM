@@ -35,6 +35,7 @@ const Set<String> kExportableSettings = {
   'delegateSchedules',
   'photoFit',
   'fillFramePlatforms',
+  'postingSlots', // 1.5
   'captionPhotoPlatforms',
   'captionOnStory', // 1.4.1: Instagram stories
   'defaultTargetIds',

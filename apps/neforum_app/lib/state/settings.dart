@@ -176,6 +176,7 @@ class AppSettings {
     this.browserOpenInFirst = true,
     this.photoFit = PhotoFitMode.pad,
     this.fillFramePlatforms = const ['tiktok', 'instagram'],
+    this.postingSlots = const [],
     this.captionPhotoPlatforms = const [],
     this.captionOnStory = true,
     this.movedAccountIds = const [],
@@ -273,6 +274,7 @@ class AppSettings {
         browserOpenInFirst: j['browserOpenInFirst'] as bool? ?? true,
         photoFit: PhotoFitMode.values.asNameMap()[j['photoFit']] ?? PhotoFitMode.pad,
         fillFramePlatforms: (j['fillFramePlatforms'] as List? ?? const ['tiktok', 'instagram']).cast<String>(),
+        postingSlots: [for (final s in j['postingSlots'] as List? ?? const []) if (s is String) s],
         captionPhotoPlatforms: (j['captionPhotoPlatforms'] as List? ?? const []).cast<String>(),
         captionOnStory: j['captionOnStory'] as bool? ?? true,
         movedAccountIds: (j['movedAccountIds'] as List? ?? const []).cast<String>(),
@@ -417,6 +419,10 @@ class AppSettings {
   /// Networks whose photos are fitted to the whole frame they show them in
   /// (TikTok 9:16, Instagram feed 4:5, stories 9:16), with [photoFit].
   final List<String> fillFramePlatforms;
+
+  /// 1.5: the times "Next free slot" offers, each as "09:00 135" (see
+  /// PostingSlot).
+  final List<String> postingSlots;
 
   bool fillsFrame(String platformId) => fillFramePlatforms.contains(platformId);
 
@@ -716,6 +722,7 @@ class AppSettings {
     bool? browserOpenInFirst,
     PhotoFitMode? photoFit,
     List<String>? fillFramePlatforms,
+    List<String>? postingSlots,
     List<String>? captionPhotoPlatforms,
     bool? captionOnStory,
     List<String>? movedAccountIds,
@@ -818,6 +825,7 @@ class AppSettings {
         browserOpenInFirst: browserOpenInFirst ?? this.browserOpenInFirst,
         photoFit: photoFit ?? this.photoFit,
         fillFramePlatforms: fillFramePlatforms ?? this.fillFramePlatforms,
+        postingSlots: postingSlots ?? this.postingSlots,
         captionPhotoPlatforms: captionPhotoPlatforms ?? this.captionPhotoPlatforms,
         captionOnStory: captionOnStory ?? this.captionOnStory,
         movedAccountIds: clearMoved ? const [] : (movedAccountIds ?? this.movedAccountIds),
@@ -913,6 +921,7 @@ class AppSettings {
         'browserOpenInFirst': browserOpenInFirst,
         'photoFit': photoFit.name,
         'fillFramePlatforms': fillFramePlatforms,
+        'postingSlots': postingSlots,
         'captionPhotoPlatforms': captionPhotoPlatforms,
         'captionOnStory': captionOnStory,
         if (movedAccountIds.isNotEmpty) 'movedAccountIds': movedAccountIds,

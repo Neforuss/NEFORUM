@@ -27,6 +27,7 @@ import 'captioned_photos.dart';
 import 'composer_draft.dart';
 import 'fitted_photos.dart';
 import 'gif_videos.dart';
+import 'move_schedule.dart';
 import 'notification_state.dart';
 import 'providers.dart';
 import 'publish_result_notices.dart';
@@ -38,6 +39,8 @@ import 'settings.dart';
 import 'shrunk_videos.dart';
 import 'story_placements.dart';
 import 'text_cards.dart';
+
+export 'move_schedule.dart';
 
 const _uuid = Uuid();
 
@@ -1775,21 +1778,6 @@ final composerReadinessProvider = Provider<ComposerReadiness>((ref) {
 // Actions
 // ---------------------------------------------------------------------------
 
-/// [post] scheduled for [when]. With a different time per network every
-/// network still to go moves by the same amount, so the next one goes at
-/// [when] and the gaps between them stay.
-Post rescheduledPost(Post post, DateTime when, DateTime now) {
-  final from = post.scheduledAt;
-  var next = post.copyWith(status: PostStatus.scheduled, scheduledAt: when, updatedAt: now);
-  if (!post.schedulesEachTarget || from == null) return next;
-  final shift = when.difference(from);
-  next = next.copyWith(targets: [
-    for (final t in post.targets)
-      if (t.overrides.scheduledAt case final at? when !t.isDone) t.copyWith(overrides: t.overrides.copyWith(scheduledAt: at.add(shift))) else t,
-  ]);
-  return next.withScheduleFromTargets();
-}
-
 /// The clock [PostActions.schedule] and the schedule sheet judge a time by.
 /// Replaced in tests.
 final scheduleClockProvider = Provider<Clock>((ref) => systemClock);
@@ -2296,16 +2284,59 @@ class PostActions {
     return draft;
   }
 
+  /// Posts being moved right now: a second drop waits for nothing, it is refused.
+  final _moving = <String>{};
+
+  /// Moves [p] to [when] (see [moveSchedule]). Throws [MoveRefused] or
+  /// [HeldCopiesException], and keeps its times, when it cannot.
   Future<Post> reschedule(Post p, DateTime when) async {
+    if (!_moving.add(p.id)) throw const MoveRefused('Already moving this post.');
     final s = ref.read(servicesProvider);
-    await _releaseHeld(p.id);
-    final current = await s.posts.get(p.id) ?? p;
-    final next = rescheduledPost(current, when, DateTime.now());
-    await s.posts.upsert(next);
-    await ref.read(schedulerProvider).planReminders(next);
-    _delegate(next);
-    return next;
+    var released = false;
+    try {
+      await _delegations[p.id];
+      var running = false;
+      final next = await moveSchedule(s.posts, p, when,
+          now: ref.read(scheduleClockProvider),
+          // A background task may have started on it, also while copies were
+          // being taken back.
+          refresh: () async {
+            await s.posts.reload();
+            running = (await s.publishJournal.entries()).containsKey(p.id);
+          },
+          busy: () =>
+              running ||
+              ref.read(activePublishingProvider).containsKey(p.id) ||
+              // Saving the composer would put the old time back.
+              ref.read(composerProvider).editingPostId == p.id,
+          release: () {
+            released = true;
+            return _releaseHeld(p.id);
+          });
+      await _keepOnSchedule(next);
+      return next;
+    } on Object {
+      // Copies already taken back no longer go out by themselves: this device
+      // posts them at the old time, or the networks take them again.
+      if (released) {
+        final kept = await s.posts.get(p.id);
+        if (kept != null) await _keepOnSchedule(kept);
+      }
+      rethrow;
+    } finally {
+      _moving.remove(p.id);
+    }
   }
 
+  /// Reminders and hand-overs for [p] as saved. A reminder that cannot be set
+  /// must not make a saved move look failed: the regular checks still post it.
+  Future<void> _keepOnSchedule(Post p) async {
+    try {
+      await ref.read(schedulerProvider).planReminders(p);
+    } on Object catch (e) {
+      debugPrint('Could not plan the reminders of ${p.id}: $e');
+    }
+    _delegate(p);
+  }
 }
 final postActionsProvider = Provider<PostActions>(PostActions.new);

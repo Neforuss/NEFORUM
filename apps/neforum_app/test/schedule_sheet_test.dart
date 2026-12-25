@@ -171,6 +171,52 @@ void main() {
       ..setText('Hello');
   }
 
+  group('time slots', () {
+    testWidgets('set in the sheet, offered as the next free one, and skipped once a post has it', (tester) async {
+      tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+      addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
+      final h = await boot(tester);
+      compose(h);
+      await tester.pumpAndSettle();
+      await openSheet(tester, h);
+      final card = find.byKey(const ValueKey('next-free-slot'));
+      Future<void> tapCard() async {
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+      }
+
+      // Without slots the card opens the editor. The clock dialog starts at 9:00.
+      await tapCard();
+      await tester.tap(find.text('Add a time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(h.container.read(settingsProvider).postingSlots, ['09:00 1234567']);
+      // 2 March 2030 is a Saturday.
+      await tester.tap(find.widgetWithText(FilterChip, 'Sat'));
+      await tester.pumpAndSettle();
+      expect(h.container.read(settingsProvider).postingSlots, ['09:00 123457']);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      // Friday noon: Saturday is off, Sunday is taken, so Monday.
+      final sunday = DateTime(2030, 3, 3, 9);
+      await tester.runAsync(() => h.services.posts.upsert(
+          Post(id: 'taken', text: 'x', createdAt: _start, updatedAt: _start, status: PostStatus.scheduled, scheduledAt: sunday, targets: [PostTarget(accountId: h.onDevice.id)])));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: card, matching: find.textContaining('Mon, Mar 4')), findsOneWidget);
+      await tapCard();
+      expect(h.composer.scheduledAt, isNull, reason: 'only Schedule sets it');
+      await scheduleButton(tester);
+      expect(h.composer.scheduledAt, DateTime(2030, 3, 4, 9));
+      await done(tester);
+    });
+  });
+
   group('a random time', () {
     testWidgets('nothing is scheduled by opening, drawing or re-rolling; Cancel leaves the composer as it was', (tester) async {
       final h = await boot(tester);
