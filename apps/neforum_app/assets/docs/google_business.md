@@ -23,38 +23,18 @@ Finish publishing in Google Business Profile.
 7. Select **Post**.
    - Google's form can also schedule the post (**Schedule this post**); NEFORUM does not control that.
 
-### How it works
+### Limits and tips
 
-| Tier | What you need | Cost | Result |
-|---|---|---|---|
-| **Hand-off** (only tier) | Owner or manager of a **verified** Business Profile. A browser (computer) or the Google Maps app (phone) | Free | NEFORUM copies your text and opens Google. You choose **Posts > Add post > Update**, paste, add a photo and select **Post**. |
+Free for verified owners or managers. Posts stay **Pending** until verification. Google may remove unverified contact details. Use **Call now** instead of a phone number. Aim for 1,500 characters (unconfirmed). Add one JPG or PNG (10 KB to 5 MB, minimum 250 x 250, recommended 720 x 720) or one video (30 seconds, 75 MB, 720p minimum).
 
-Status as of October 2026.
-
-### Why there is no automatic posting
-
-Google does have an API for this (Business Profile API v4, `localPosts.create`), but in practice nobody can use it from NEFORUM:
-- Every Google Cloud project starts with a quota of **0 requests per minute**.
-- To apply, you must "manage a Google Business Profile that is verified and active for 60+ days", have a website for the business, and apply with an email listed as an owner or manager.
-- A free, open-source app cannot share one approved project between all its users, so every user would need their own approved project.
-- Even then, the API takes photos only from a public URL and cannot create Product posts.
-
-### Limits
-
-- Text: about **1,500 characters**. This figure is widely cited, but Google's help pages do not state it.
-- One photo **or** one video per update.
-- Photos: JPG or PNG, 10 KB to 5 MB, at least 250 x 250 px (720 x 720 recommended).
-- Videos: up to 30 seconds and 75 MB, 720p or higher.
-- Google "may remove posts with unverified contact information". Use the **Call now** button instead of typing a phone number. NEFORUM warns when your text seems to contain one.
-- Posts stay **Pending** until your profile is verified.
-- The old Google My Business app (`com.google.android.apps.vega`) was shut down in 2022.
+Use Maps instead of `com.google.android.apps.vega`. API v4 quota starts at 0 requests per minute. Approval requires a verified active profile for 60+ days, website and owner or manager email. API photos require public URLs. No Product posts through the API.
 
 ### Sources
 
-- Business Profile API prerequisites (0 QPM until approved, eligibility): https://developers.google.com/my-business/content/prereqs
+- https://developers.google.com/my-business/content/prereqs
 - Posts data and `localPosts.create`: https://developers.google.com/my-business/content/posts-data and https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts/create
-- Create posts on your Business Profile: https://support.google.com/business/answer/7342169
+- https://support.google.com/business/answer/7342169
 - How to make a post & track its status (Posts > Add post, Button, Schedule this post; checked 2026-10-11): https://support.google.com/business/answer/7390603
-- Posts content policy (contact information): https://support.google.com/business/answer/7213077
-- Photo and video guidelines: https://support.google.com/business/answer/6103862
-- Managing your profile in Google Maps: https://support.google.com/business/answer/9867764
+- https://support.google.com/business/answer/7213077
+- https://support.google.com/business/answer/6103862
+- https://support.google.com/business/answer/9867764

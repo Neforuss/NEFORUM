@@ -1,16 +1,16 @@
 # Fur Affinity setup guide
 
-Finish each artwork post in Fur Affinity.
+Publish in Fur Affinity.
 
 ## Steps
 
-1. Open **Accounts > Add account > Art and portfolios** and choose **Fur Affinity**.
-2. Add an optional label.
+1. Choose **Accounts > Add account > Art and portfolios** > **Fur Affinity**.
+2. Label (optional).
 3. Click **Add Fur Affinity**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
 1. Select **Post to > Artwork** and Fur Affinity.
 2. Add one image, a title, the description and at least 3 keywords as tags.
@@ -24,7 +24,7 @@ Finish each artwork post in Fur Affinity.
 10. Set the rating to **General**, **Mature** or **Adult**, as in NEFORUM.
 11. Choose the category, theme, species and gender, and a folder if you use one.
 12. Click **Finalize**.
-13. In NEFORUM, click **I posted it**.
+13. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 

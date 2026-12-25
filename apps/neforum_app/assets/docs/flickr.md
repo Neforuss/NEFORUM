@@ -27,46 +27,18 @@ For other ways to post, see **More help**.
 9. In the browser window that opens, allow NEFORUM to access your account.
    - NEFORUM asks for `write`: upload photos.
 
-### How it works
+### Limits and tips
 
-Flickr only receives posts marked as artwork, with at least one image or video.
+Only Pro members can request keys. Flickr reviews and monitors use. Commercial use needs permission. OAuth 1.0a tokens stay unchanged across devices with no published expiry.
 
-Signing in uses OAuth 1.0a: NEFORUM gets a temporary token, you allow it on Flickr's authorization page, and NEFORUM swaps the temporary token for your own.
+Unlisted is public outside search. Followers means friends and family, Private only you. General/Mature/Adult become Safe/Moderate/Restricted.
 
-Each file is uploaded on its own (`https://up.flickr.com/services/upload/`) and becomes its own Flickr photo; the files of one post share the title, description and tags.
-| NEFORUM | Flickr |
-|---|---|
-| Title (or the first line of the text) | Title |
-| Text | Description |
-| Tags | Tags (separated by spaces) |
-| Visibility: public | Public |
-| Visibility: unlisted | Public, but hidden from Flickr's public search |
-| Visibility: followers | Friends and family |
-| Visibility: private | Only you |
-| Rating: general | Safety level **Safe** |
-| Rating: mature | Safety level **Moderate** |
-| Rating: adult | Safety level **Restricted** |
-| Artwork | Content type "other" (art, illustration) |
-
-Your Key, Secret and token stay in this device's secure storage.
-
-### Limits
-
-- **API key**: only Flickr Pro members can request one, Flickr reviews each application and watches how keys are used, and each key gets one app page.
-- **Files**: JPEG, PNG, non-animated GIF, TIFF or BMP (Flickr turns TIFF and BMP into JPEG), up to 200 MB per photo and no wider than 31.25:1. Video up to 1 GB, 1080p. NEFORUM takes up to 10 files per post.
-- **Free accounts** can hold at most 50 non-public items, and are commonly said to be limited to 1,000 photos and videos in all (a third-party figure).
-
-### Troubleshooting
-
-- **"Flickr did not accept the Key and Secret"**: copy both again from <https://www.flickr.com/services/apps/by/me>.
-- **"Flickr says NEFORUM may not upload for you"**: reconnect and allow access on Flickr's page.
-- **"reached its upload limit"**: your Flickr account has no room for more uploads.
-- **"File 2 of 3 failed"**: the files before it are already on Flickr. Upload the rest yourself, so nothing appears twice.
+Up to 10 files via `https://up.flickr.com/services/upload/`. JPEG, PNG, static GIF, TIFF or BMP (last two convert to JPEG), no RAW. Photos up to 200 MB, maximum ratio 31.25:1. Video 1 GB, 1080p. Free accounts allow 50 non-public items and reportedly 1,000 total. If file 2 of 3 fails, file 1 is live. Upload only the rest manually.
 
 ### Sources
 
-- Flickr API help: <https://www.flickrhelp.com/hc/en-us/articles/4404070036884-Flickr-API>
-- Upload API (fields, safety levels, content types, hidden): <https://www.flickr.com/services/api/upload.api.html>
-- Upload requirements (types, sizes): <https://www.flickrhelp.com/hc/en-us/articles/4404079649300-Flickr-upload-requirements>
-- API keys (Pro only, review): <https://www.flickr.com/services/api/misc.api_keys.html>
-- Free account item limit (third party): <https://www.multcloud.com/tutorials/flickr-upload-limit-1003.html>
+- <https://www.flickrhelp.com/hc/en-us/articles/4404070036884-Flickr-API>
+- <https://www.flickr.com/services/api/upload.api.html>
+- <https://www.flickrhelp.com/hc/en-us/articles/4404079649300-Flickr-upload-requirements>
+- <https://www.flickr.com/services/api/misc.api_keys.html>
+- <https://www.multcloud.com/tutorials/flickr-upload-limit-1003.html>

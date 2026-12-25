@@ -33,72 +33,23 @@ There is no redirect URI and nothing to register. Telegram publishes no end date
 2. When you publish, pick the chat on Telegram's share page (or in the share sheet when you attach media).
 3. Press **Send**.
 
-### Ways to connect
+### Limits and tips
 
-Status as of October 2026: the Telegram Bot API is free.
-| Tier | What you need | Cost | Limits |
-|---|---|---|---|
-| **Open API** (recommended) | A bot token from @BotFather. The bot must be an **administrator with "Post Messages"** in your channel, or a member of your group. | Free | About 1 message per second per chat and 20 messages per minute in a group. If NEFORUM goes faster, Telegram says how many seconds to wait. |
-| **Hand-off** | The Telegram app or Telegram Web | Free | NEFORUM opens Telegram's share page (`https://t.me/share/url`) with your text, or the share sheet when you attach media. You pick the chat and press **Send**. |
+Free. Tokens have no published expiry. Replace via `/token`. Connection checks `getMe`, `getChat`, `getChatMember`. Hand-off: `https://t.me/share/url`. Public posts: `https://t.me/<channel>/<id>`. Members only: `https://t.me/c/<id>/<message>`.
 
-### How it works
+About 1 message/second per chat and 20/minute per group. Text splits into replies at 4096 characters. Above 1024 caption characters, full text follows media. After waits up to 10 seconds a failed part leaves earlier messages live. Check the error and finish manually to avoid duplicates.
 
-### When you connect
+Up to 10 photos or MP4 videos (H.264/AAC). Photos 10 MB, width plus height 10000 pixels maximum, aspect ratio up to 20:1. Videos and GIFs 50 MB. Album GIFs count as photos (10 MB), single GIFs use `sendAnimation`.
 
-NEFORUM checks the token (`getMe`), looks up the chat (`getChat`) and makes sure the bot is allowed to post there (`getChatMember`).
-
-### Posting
-
-- **Text**: up to 4096 characters per message.
-- **Media**: up to 10 photos and/or MP4 videos per post. One file is sent with `sendPhoto`, `sendVideo` or `sendAnimation` (for GIFs). Two to ten files are sent as an album (`sendMediaGroup`).
-  - Photos: up to 10 MB each. Width + height must be at most 10000 pixels, and the long side at most 20 times the short side.
-  - Videos and GIFs: up to 50 MB each. A GIF inside an album is sent as a photo, so there the 10 MB photo limit applies.
-- **Captions**: a caption on media holds 1024 characters.
-- **Sensitive media** is sent with Telegram's spoiler blur.
-- **Link**: the post's link is added to the text, and Telegram shows a preview for it (see **No link preview** below).
-- **View post** links: `https://t.me/<channel>/<id>` for public chats, and `https://t.me/c/<id>/<message>` (members only) for private supergroups and channels.
-- **Several messages per post** (media plus a long text, or a long text split into parts): if Telegram asks NEFORUM to slow down between them for up to 10 seconds, NEFORUM waits and carries on. If a later message still fails, the earlier ones stay posted and NEFORUM does **not** retry the post on its own (that would post them twice); the error lists what is already live so you can finish by hand.
-
-### Telegram options
-
-Open a post's **Customize** sheet for a Telegram account. The ones marked "can be kept" can be saved as the account's default with **Keep these for every Telegram post from this account**; each post can still change them.
-| Option | What it does | Bot API field |
-|---|---|---|
-| **Send silently** (can be kept) | Members get the post without a notification sound. Every message of the post is silent. | `disable_notification` |
-| **Pin the post** | Pins the first message. The bot needs **Edit messages of others** in a channel, or **Pin messages** in a group. If Telegram refuses, the post stays up unpinned and NEFORUM says why. | `pinChatMessage` |
-| **Caption above the media** (can be kept) | Shows the text above the photo, video, GIF or album. A sound file always shows its caption below. | `show_caption_above_media` |
-| **Hide behind a spoiler** | You pick which of the post's photos and videos to hide. In Telegram each one you picked shows blurred until a reader taps it; the others show normally. A post marked sensitive blurs all its photos and videos. Sound files are never blurred. | `has_spoiler` |
-| **No link preview** (can be kept) | Text messages show links as plain text. | `link_preview_options.is_disabled` |
-| More options: **Protect from forwarding and saving** (can be kept) | Members cannot forward the post or save its photos and videos. | `protect_content` |
-| More options: **Several photos or videos** (can be kept) | **One album** (the default) or **One message each**. One message each keeps GIFs animated; the caption goes with the first. | `sendMediaGroup` or one send each |
-| More options: **Link preview size** (can be kept) | A small or large picture in the preview of a text message's link. Some sites have only one size. | `prefer_small_media` / `prefer_large_media` |
-| More options: **Link preview above the text** (can be kept) | Puts the preview above the message. | `show_above_text` |
-| More options: **Link to preview** | Which link gets the preview. Empty: the first link in the text. | `link_preview_options.url` |
-| More options: **Topic** (can be kept) | Posts in a topic of a group with topics. The topic's number is in a message link: `t.me/c/<group>/<topic>/<message>`. Not shown for channels and basic groups. | `message_thread_id` |
-
-Not offered: paid broadcasts (`allow_paid_broadcast` costs Telegram Stars per message) and message effects (`message_effect_id` works in private chats only, and NEFORUM posts to channels and groups).
-
-### Limits
-
-- **Bots only.** NEFORUM doesn't post as your personal account.
-- **No server-side scheduling.** The Bot API can't schedule messages. Scheduled posts are sent from your device, so it must be on and online at that time.
-- **No alt text.** Telegram has no image descriptions.
-- **GIFs in albums become still pictures.** Post a GIF on its own to keep the animation.
-- **Only MP4 video.** Telegram plays MP4 (H.264/AAC).
-- **Thread replies in channels** show as replies only to people who open the discussion or the reply chain.
-- Don't share debug logs publicly.
-
-### Troubleshooting
-
-- **Posting fails with a message asking you to reconnect after a group was upgraded**: groups upgraded to supergroups get a new id.
+**Send silently** (`disable_notification`), **Pin the post** (`pinChatMessage`, first message, needs **Edit messages of others** or **Pin messages**, failure leaves it live), **No link preview** (`link_preview_options.is_disabled`). **More options** includes **Protect from forwarding and saving** (`protect_content`), **Link to preview** (`link_preview_options.url`) and **Topic** (`message_thread_id` from `t.me/c/<group>/<topic>/<message>`). Media flags: `has_spoiler`, `show_caption_above_media`, `prefer_large_media`, `prefer_small_media`, `show_above_text`. No `allow_paid_broadcast` (Stars per message) or private-chat `message_effect_id`.
 
 ### Sources
 
-- Bot API reference (Bot API 10.3): https://core.telegram.org/bots/api
-- Sending files and size limits: https://core.telegram.org/bots/api#sending-files
+- https://core.telegram.org/bots/api
+- https://core.telegram.org/bots/api#sending-files
 - `sendMessage`, `sendPhoto`, `sendVideo`, `sendMediaGroup`: https://core.telegram.org/bots/api#available-methods
-- Formatting options (HTML): https://core.telegram.org/bots/api#formatting-options
-- Bot FAQ (rate limits): https://core.telegram.org/bots/faq
-- BotFather and bot features: https://core.telegram.org/bots/features
-- Share link: https://core.telegram.org/widgets/share
+- https://core.telegram.org/bots/api#formatting-options
+- https://core.telegram.org/bots/faq
+- https://core.telegram.org/bots/features
+- https://core.telegram.org/widgets/share
 - Deep links (`tg://`): https://core.telegram.org/api/links

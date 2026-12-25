@@ -29,57 +29,15 @@ For other ways to post, see **More help**.
 6. Add your photos and the tags NEFORUM shows you.
 7. Press **Publish**.
 
-### How it works
+### Limits and tips
 
-Checked against EmDash 1.5 on 2026-11-13, by reading its source and posting to a local EmDash site made from the blog template.
-- EmDash is free and open source (MIT).
-- EmDash has no Micropub endpoint, so NEFORUM talks to its own REST API under `/_emdash/api/`.
-- The token is sent as `Authorization: Bearer ec_pat_...` on every request.
-- When you connect, NEFORUM reads `GET /_emdash/api/health` (open to anyone) to check that the site runs EmDash. It then reads one post with `GET /_emdash/api/content/posts?limit=1` to check the token and its Content Read permission.
-| Tier | What you need | Cost | Limits |
-|---|---|---|---|
-| **Open API** (recommended) | An Administrator account on an EmDash 1.5 site | Free | EmDash doesn't publish an API quota. Files up to 50 MB each unless your site sets another size. |
-| **Hand-off** | Any EmDash account that can write posts | Free | NEFORUM copies the text and opens the editor. You paste it and press **Publish**. |
+Free for Administrators. Protect the token, which can change site content. Revoke under **Settings > API Tokens**. Single public posts only, no content warnings or threads. Schedule locally. **Customize > Publish as** overrides **Keep these for every EmDash post from this account**, then account defaults. Retries check marked drafts and alternate slugs like `my-title-3fa2c1` to avoid duplicates.
 
-To revoke access, open **Settings > API Tokens** and revoke the `NEFORUM` token. Keep the token private: it can change the content of your site.
+Reconnect when a dated token expires. MP4, WebM and MOV play inline. Default 50 MB per file, no published quota. Markdown includes `` `code` `` and fenced blocks.
 
-### Why these three permissions
+Also supported: `#` through `######`, `===`, `**bold**`, `*italic*`, `~~struck~~`, `-`, `1.`, `>`, `---`, `[text](https://...)` and `![alt](https://...)`. HTML like `<b>` stays literal. Links require `http`, `https`, `mailto` or `/...`.
 
-- **Content Read**: to check the token when you connect, to look up your tags, and to recognise a post that an earlier try already made.
-- **Content Write**: to make the post, publish it and make new tags.
-- **Media Write**: to upload your photos and videos.
-
-### What gets posted
-
-- **Title** is required.
-- **Text** is written in Markdown and becomes EmDash's own rich text (Portable Text):
-  - `#` to `######` headings, `**bold**`, `*italic*`, `~~struck~~`, `` `code` ``;
-  - `[text](https://...)` links, and bare `https://` addresses become links;
-  - `-` and `1.` lists (nested by indenting), `>` quotes, fenced code blocks, `---` breaks;
-  - a line that is only `![alt](https://...)` becomes a picture.
-- **HTML is never run.** Tags like `<b>` are shown as text. Only `http`, `https`, `mailto` and site links (`/...`) are linked; anything else stays plain text.
-- **Photos** go to the EmDash media library with their alt text (`POST /_emdash/api/media`). The **first photo is the featured image**. Turn off **First photo as the featured image** (under **More options** in the post's **Customize** sheet) to put every photo in the text instead.
-- **Videos** (MP4, WebM, MOV) go to the media library too and play in the post.
-- **Tags** go into the **Tags** taxonomy.
-- **Status**: `published` or `draft`, as set for the account. You can override it with **Publish as** in the post's **Customize** sheet. The order is: the post's own choice, then a choice kept for every post from the account (**Keep these for every EmDash post from this account** in the sheet), then the **Publish as** chosen when the account was connected, then published.
-- **More options** in the **Customize** sheet: **Excerpt** (the post's excerpt) and **Address (slug)** (the post's address).
-- **Address**: the post is at `https://your-site/posts/<slug>`.
-
-### A retry never posts twice
-
-If a try fails halfway (for example the publish call gets no answer) and the post is sent again, EmDash answers that the slug is taken.
-
-If another post already has the slug, NEFORUM uses the slug with six characters of the key added (`my-title-3fa2c1`), and a retry looks there too. Files are uploaded with EmDash's duplicate check, so the same photo sent again is stored once.
-
-### Limits
-
-- **Only Administrators can make tokens.** Other roles use Hand-off.
-- **No sound files.** EmDash's rich text has no audio block, so a track is left out.
-- **The Posts collection.** NEFORUM posts to the `posts` collection with the address `/posts/<slug>`, as in EmDash's blog template. A site without it can only use Hand-off.
-- **Token end date.** A token with an end date stops working then, and NEFORUM can't read that date.
-- **No scheduling on the site.** A scheduled post stays on your device until its time.
-- **Markdown rules.** Indented code (four spaces) and underlined headings (`===`) aren't read as Markdown, because social posts indent and underline text for other reasons.
-- **No threads, no content warnings, no visibility.** Blog posts are single, public posts.
+Check `https://`, `/_emdash/api/`, `GET /_emdash/api/health`, `GET /_emdash/api/content/posts?limit=1` and `Authorization: Bearer ec_pat_...`. Upload via `POST /_emdash/api/media`. The `posts` template uses `/posts/<slug>` (`https://your-site/posts/<slug>`).
 
 ### Sources
 

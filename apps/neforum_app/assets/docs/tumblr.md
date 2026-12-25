@@ -1,6 +1,6 @@
 # Tumblr setup guide
 
-Finish publishing in Tumblr.
+Use your own app for automatic posts.
 
 ## Steps
 

@@ -1,16 +1,16 @@
 # Artfol setup guide
 
-Finish each artwork post in Artfol.
+Publish in Artfol.
 
 ## Steps
 
-1. Open **Accounts > Add account > Art and portfolios** and choose **Artfol**.
-2. Add an optional label.
+1. Choose **Accounts > Add account > Art and portfolios** > **Artfol**.
+2. Label (optional).
 3. Click **Add Artfol**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
 1. Select **Post to > Artwork** and Artfol.
 2. Add your images, a title, the caption and tags.
@@ -19,12 +19,12 @@ Finish each artwork post in Artfol.
 5. On a phone, pick **Artfol** in the share sheet. On a computer, NEFORUM opens <https://artfol.app/>; sign in if asked.
 6. Start a new post.
 7. On a computer, click **Save media to Downloads** in the hand-off window and add the images to the post.
-8. Copy the **Title** into the title field.
+8. Copy **Title** into Title.
 9. Paste the caption.
-10. Copy the **Tags** into the tags field.
+10. Copy **Tags** into Tags.
 11. Choose the categories, and a challenge if you are entering one.
 12. Post it.
-13. In NEFORUM, click **I posted it**.
+13. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 

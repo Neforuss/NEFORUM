@@ -4,13 +4,13 @@ Choose hand-off for public posts. Personal developer apps publish privately.
 
 ## Steps
 
-These steps set up hand-off (recommended).
 
-1. In NEFORUM, add **TikTok** and choose **Hand-off**. Nothing else to set up.
+
+1. In NEFORUM, add **TikTok** and choose **Hand-off**. 
 2. Publish your post. NEFORUM copies your caption to the clipboard and opens TikTok:
    - **Phone:** the share sheet opens with your video/photos. Pick **TikTok**.
    - **Desktop:** TikTok Studio's upload page opens on the right tab: [photo](https://www.tiktok.com/tiktokstudio/upload?tab=photo) for photo posts, including the text card NEFORUM makes from a words-only post, and [video](https://www.tiktok.com/tiktokstudio/upload?tab=video) otherwise. Use **Save media to Downloads** and drag the files in.
-3. Paste the caption: long-press the caption box on a phone, or press Ctrl+V in the caption box on a computer.
+3. Paste the caption (phone: long-press; computer: Ctrl+V).
 4. Choose who can watch.
 5. Tap **Post**.
 
@@ -43,49 +43,21 @@ Read *Before you use the API* below first. Do the last steps in NEFORUM on Windo
 11. In NEFORUM, open **Add account > TikTok > Your own API keys** and paste the sandbox **Client key** and **Client secret**.
 12. Click **Connect** and approve in the browser.
 
-### Ways to connect
+### Limits and tips
 
-Status as of October 2026.
-| Tier | What you need | Cost | Result |
-|---|---|---|---|
-| **Hand-off** (default) | Any TikTok account + the TikTok app (phone) or a browser (desktop) | Free | You tap **Post** in TikTok yourself. The post is public, private or whatever else you choose there. |
-| **Your own API keys** (Content Posting API) | A TikTok developer app (sandbox), connected from NEFORUM on Windows, macOS or Linux | Free | Fully automatic, but **PRIVATE ONLY** ("Only me") until TikTok audits your app. |
+Free. Windows/macOS/Linux only for API setup (`http://127.0.0.1:PORT/...`, not `neforum://`). Unreviewed apps need a sandbox, up to 10 target users. Personal apps are unlikely to pass the separate Content Posting API audit requiring a demo video. **Only me** applies until audited. Branded content cannot be private.
 
-### Before you use the API
+Secure storage holds secret and tokens. TikTok reports conflicting lifetimes (2 hours/180 days versus 24 hours/365 days). Reconnect by the displayed expiry. Renewal rotates keys on posting. Use **Settings > Sync** or only one device stays connected.
 
-- **Every post is forced to private ("Only me").** TikTok: "All content posted by unaudited clients will be restricted to private viewing mode." Your app is unaudited unless TikTok approves it in a separate **Content Posting API audit**, which needs a demo video of a compliant app. TikTok's review guidelines say "Apps must not be for private or personal use", so a personal app is unlikely to pass.
-- **Your TikTok account must be set to private** (step 1 of the API steps).
-- **You must use a sandbox.** An app that has not passed App review cannot sign anyone in, not even you. A sandbox lets up to 10 "target users" (you) sign in and post, privately.
-- **Connect from the desktop app.** TikTok only accepts `http://127.0.0.1:PORT/...` redirects for apps like NEFORUM. It does not accept `neforum://` redirects, so the connect button does not work on Android/iOS.
-- Limits: around 15 API posts per account per day (TikTok says the number "varies"), 6 upload starts per minute, 5 pending inbox drafts per 24 hours, and a limited number of users posting through your app each day.
+- Around 15 API posts per account daily, 6 upload starts/minute, 5 pending inbox drafts per 24 hours. Daily app user caps vary.
+- MP4/MOV/WebM, 360 to 4096 pixels per side, 23 to 60 fps, up to 10 minutes within account limits, 4 GB. Caption 2200 characters. One chunk through 64 MB, then 16 MiB chunks.
+- 1 to 35 JPEG/WebP photos hosted on a verified domain, 20 MB each, 1080p maximum. Title 90 characters, description 4000.
 
-### How it works
+### Options
 
-### Your own API keys
+`privacyLevel` defaults to `SELF_ONLY`. Audited apps may offer `PUBLIC_TO_EVERYONE`, `MUTUAL_FOLLOW_FRIENDS` or `FOLLOWER_OF_CREATOR`. Private posts keep `publish_id` instead of a public link. `postMode` defaults to `direct`. Finish `draft` in your inbox. **Video drafts lose captions.** Public posting of unaudited drafts is unconfirmed.
 
-NEFORUM keeps the client secret and tokens in your device's secure storage. TikTok's pages disagree on the numbers: the text says 2 hours and 180 days, while a sample on the same page shows 24 hours and 365 days. TikTok replaces the renewal key every time, so without **Settings > Sync** an account stays connected on only one device.
-- **Video:** it asks TikTok for your creator settings, starts a Direct Post with your caption (max 2200 characters), uploads the file in pieces (one piece up to 64 MB, 16 MiB pieces above that), then waits until TikTok reports it posted. Privacy defaults to **SELF_ONLY**.
-- **Photos (1-35, JPEG/WebP, 20 MB each, max 1080p):** only with a media host on a domain verified in your TikTok app. The post title (max 90) becomes the photo title and your text becomes the description (max 4000).
-- **Comments, Duet and Stitch are off unless you allow them.** TikTok's sharing guidelines require this.
-| Key | Values |
-|---|---|
-| `privacyLevel` | `SELF_ONLY` (default), `PUBLIC_TO_EVERYONE`, `MUTUAL_FOLLOW_FRIENDS`, `FOLLOWER_OF_CREATOR`. Only works if TikTok offers it for your account and your app is audited. |
-| `postMode` | `direct` (default) or `draft`: sends the video/photos to your TikTok inbox to finish in the app. **Video drafts carry no caption** (the API has no caption field for them). Whether drafts from an unaudited app can then be posted publicly in the app is not confirmed. |
-| `allowComments`, `allowDuet`, `allowStitch` | `true` to allow |
-| `coverTimestampMs` | frame (ms) for the video cover |
-| `photoCoverIndex` | 0-based index of the cover photo |
-| `autoAddMusic` | `true` to let TikTok add music to photo posts |
-| `brandContent` / `brandOrganic` | paid partnership / your own business. Branded content cannot be private. |
-| `isAigc` | `true` labels the post as AI-generated |
-
-### Limits
-
-- No threads, no alt text, no content warnings, no link field.
-- Text-only posts are impossible.
-- Video: MP4/MOV/WebM, 360-4096 px per side, 23-60 fps, up to 10 minutes (and no longer than your account allows), 4 GB.
-- NEFORUM must be running at the scheduled time.
-- The in-app caption limit (reportedly 4000) is longer than the API's 2200. NEFORUM uses 2200 for both tiers.
-- Public post links are only known once TikTok's moderation makes the post public. For private posts NEFORUM stores TikTok's `publish_id` instead.
+Set `true` for `allowComments`, `allowDuet`, `allowStitch`, `autoAddMusic` (photos), or `isAigc` (AI label). Use `coverTimestampMs` for video, `photoCoverIndex` from 0 for photos. `brandContent` marks paid partnerships, `brandOrganic` your business.
 
 ### Sources
 

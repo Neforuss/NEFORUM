@@ -1,6 +1,6 @@
 # YouTube videos setup guide
 
-For other ways to post, see **More help**.
+Upload one video with a required title and a description. For channel posts, use [YouTube Posts](youtube_posts.md).
 
 ## Steps
 
@@ -40,66 +40,22 @@ These steps create your own Google app for "Your own API keys" (about 10 minutes
 4. Choose the visibility.
 5. Tap **Upload** (on desktop, publish).
 
-### Ways to connect
+### Limits and tips
 
-Status as of October 2026.
-| Tier | What you need | Cost | Result |
-|---|---|---|---|
-| **Your own API keys** (default; YouTube Data API v3) | A Google account with a YouTube channel, plus a free Google Cloud project with a "Desktop app" OAuth client that you create. Connect from NEFORUM on Windows, macOS or Linux. | Free (no paid plan exists) | Fully automatic upload with title, description, tags, visibility and scheduling. **May be locked to private** (see below). |
-| **Hand-off** | Any YouTube account, plus the YouTube app (phone) or a browser (desktop) | Free | You finish the upload in YouTube yourself. The video is public, unlisted or private, whichever you pick there. |
+Free. For guaranteed public visibility use hand-off. Help 7300965 says unaudited uploads can be locked private without appeal and require reupload through YouTube. The `videos.insert` reference disagrees. Check the visibility warning. Don't share OAuth clients. Removing the account revokes the grant across devices. Tokens and client secret stay in secure storage.
 
-### Before you use the API
+Testing sign-ins end every 7 days even if the date isn't shown. **Publish app** avoids this. Expect an unverified warning for your own app. Reconnect after 6 months unused. Google silently ends the oldest beyond 100 sign-ins per account per app. Desktop redirects use `http://127.0.0.1`, not `neforum://`.
 
-- **Uploads may be locked PRIVATE.** Your Google Cloud project has not been through YouTube's *API Services compliance audit*. YouTube Help (answer 7300965) says videos uploaded through an unverified API service are **locked as private**, cannot be appealed, and have to be uploaded again through the YouTube app or site. Since 2020 the API reference has said the same thing. **On 2026-10-08 Google changed the `videos.insert` reference to say that uploads from unverified projects "are not restricted to private viewing mode".** The Help Center page did not change, and the revision history has no entry for it. If YouTube made the video private, NEFORUM shows a warning. If you need guaranteed public videos, use **Hand-off**.
-- The audit that removes the lock is for real products. It needs a public HTTPS website, a privacy policy, terms of service and a demo account, so a personal project usually can't pass it.
-- **Quota:** each Google Cloud project gets **100 uploads (`videos.insert` calls) per day**, in a separate quota bucket (since 2026-06-01). All other calls share **10,000 units per day**; reading your channel costs 1 unit. Quotas reset at **midnight Pacific time**. Even failed requests count. YouTube can also stop a channel that uploads too much (`uploadLimitExceeded`).
-- **Testing vs. production:** if your Google Auth Platform app stays in *Testing*, Google ends your sign-in **every 7 days** and you have to reconnect. Click **Publish app** (step 5 of *Steps*) to avoid that. Google then shows an "unverified app" warning during sign-in. That warning is normal for your own app. NEFORUM may not be able to show this 7-day date: Google documents the field that reports it only for time-limited access.
-- **Unused for 6 months:** even in production, Google ends a sign-in that has not been used for 6 months. NEFORUM renews only when it posts, so post at least that often or reconnect. Google also keeps at most 100 sign-ins per Google account per app and silently ends the oldest.
-- **Connect from the desktop app.** Google only accepts `http://127.0.0.1` sign-ins for "Desktop app" clients. It rejects `neforum://` (custom schemes must contain a dot and belong to an iOS/Android client), so the Connect button doesn't work on Android/iOS.
-- Channels that are not phone-verified can't upload videos longer than **15 minutes**. Verify at <https://www.youtube.com/verify>. With your own keys, NEFORUM asks YouTube when you connect (the channel's `longUploadsStatus`), and the account card shows "Verified channel" or "Standard channel". A standard channel is held to 15 minutes in the composer. Channels connected before NEFORUM 1.4.4 keep the 12-hour limit until they reconnect. See [paid plans](../paid-tiers.md).
+### Uploads
 
-### The video's details
+- Standard channels: 15 minutes. [Verify by phone](https://www.youtube.com/verify) then reconnect to refresh `longUploadsStatus`. Pre-1.4.4 connections retain 12 hours until reconnect. See [paid plans](../paid-tiers.md). Square or vertical videos up to 3 minutes become Shorts.
+- Title 100 characters (first line fallback), description 5,000 bytes (emoji and accents 2 to 4 bytes), tags 500 characters including commas and quotes around spaced tags. `<` and `>` become `‹ ›`. Thumbnail JPEG/PNG 1280 x 720 under 2 MB recommended, API allows 50 MB.
+- **Customize**: **Category** defaults to People & Blogs, **Tell my subscribers** on, **Made for kids** off (turning it on disables comments and personalised ads). Declare realistic AI changes under **Altered or synthetic content** for a viewer label.
+- `privacyStatus`: `public`, `unlisted` (anyone with link), otherwise `private`. Link `https://youtu.be/<video id>`. YouTube-held schedules upload privately immediately and **go public** at `publishAt` even offline. Private, unlisted, locked or missing `youtube.force-ssl` stay local. Editing, rescheduling, deleting or publishing now deletes held videos (`videos.delete`, 50 units). Reupload consumes quota.
 
-In the composer, open **Customize** on the YouTube videos preview. Under **YouTube videos options**:
-- **Visibility**: public, unlisted (only people with the link) or private.
-- **Category**: one of the categories YouTube offers when you upload (People & Blogs is YouTube's own default).
-- **Made for kids**: YouTube asks this of every video.
-- **Altered or synthetic content**: realistic content made or changed with AI or other tools; YouTube shows viewers a label.
-- **Tell my subscribers**: when it is off, the video is uploaded without a notification to subscribers.
-- **Thumbnail**: your own picture instead of a frame YouTube picks. YouTube asks for a JPEG or PNG, 1280 x 720 and under 2 MB (it takes up to 50 MB through the API).
-  - It needs a **verified channel** (youtube.com/verify). If YouTube refuses the thumbnail, the video still counts as posted, and the post's details say why (for example: the channel is not verified, or it has set too many thumbnails lately).
-  - A **hand-off** upload cannot set it: pick the thumbnail in YouTube Studio's upload window.
+### Quota
 
-### How it works
-
-### Storage
-
-NEFORUM stores the tokens and the client secret only in this device's secure storage. To disconnect, remove the account in NEFORUM; it revokes the token at Google. Google's policies don't allow sharing one OAuth client across users, so every NEFORUM user creates their own.
-
-### What NEFORUM sends
-
-- **Title:** the post title. If it's empty, NEFORUM uses the first line of your text (max 100 characters).
-- **Description:** your text (max 5,000 bytes; emoji and accented letters use 2-4 bytes each).
-- **Tags:** your hashtags go into the tags field. All tags together can use 500 characters, counting the commas between them and two quote marks for every tag that contains a space.
-- YouTube doesn't allow `<` or `>` in titles, descriptions or tags. NEFORUM replaces them with `‹ ›`.
-- **Visibility:** comes from the post visibility (public, unlisted, or private for anything else). Per-post override: `privacyStatus` = `public` / `unlisted` / `private`.
-- **Scheduling:** if you let YouTube hold the schedule, the video uploads right away as *private* with `publishAt`, and YouTube makes it **public** at that time, even when NEFORUM is closed. If you edit, reschedule, delete or "publish now" the post, NEFORUM deletes the held video (`videos.delete`, 50 quota units) and uploads again when needed, which uses another upload from your daily quota.
-  - the post is unlisted or private: YouTube's scheduler can only make a video public;
-  - the account was connected without the `youtube.force-ssl` permission (accounts connected before October 2026 too): reconnect to let YouTube hold schedules;
-  - the account is marked as having its uploads locked private, because a locked video never goes public at `publishAt`.
-- Other options in the post's **Customize** sheet: **Category** (YouTube's default is People & Blogs), **Tell my subscribers** (default on), **Made for kids** (default off), **Altered or synthetic content** (declare realistic AI-altered content).
-- Vertical or square videos of 3 minutes or less automatically become **Shorts**.
-- The link to the result is `https://youtu.be/<video id>`.
-
-### Hand-off
-
-NEFORUM puts the title, description and tags on the clipboard because YouTube takes only the video file from the share sheet, and its upload page has no link parameters for a title or description.
-
-### Limits
-
-- NEFORUM loads the whole video into memory before uploading, so very large files (several GB) may fail on devices with little RAM. Interrupted uploads resume where they stopped, up to 3 times. If the upload session expires, NEFORUM has to start over, which uses another upload from your daily quota.
-- A custom thumbnail works through **Thumbnail** above.
-- If YouTube rejects the video after processing (copyright, duplicate, too long), you'll see it in YouTube Studio. NEFORUM only reports problems YouTube returns during the upload.
+100 uploads/project/day, 10,000 other units (channel read 1), reset midnight Pacific. Failures count. Channel limits can cause `uploadLimitExceeded`. Whole videos load into RAM and may fail. Interrupted uploads resume up to 3 times. Expired sessions consume another upload.
 
 ### Sources
 

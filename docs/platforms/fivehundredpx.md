@@ -1,16 +1,16 @@
 # 500px setup guide
 
-Finish each artwork post in 500px.
+Publish in 500px.
 
 ## Steps
 
-1. Open **Accounts > Add account > Art and portfolios** and choose **500px**.
-2. Add an optional label.
+1. Choose **Accounts > Add account > Art and portfolios** > **500px**.
+2. Label (optional).
 3. Click **Add 500px**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
 1. Select **Post to > Artwork** and 500px.
 2. Add up to 30 photos, a title, the description and keywords as tags.
@@ -24,7 +24,7 @@ Finish each artwork post in 500px.
 10. Choose a category, and the location, licence and privacy you want.
 11. If the rating is Mature or Adult, turn on **NSFW**.
 12. Click **Publish**.
-13. In NEFORUM, click **I posted it**.
+13. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 

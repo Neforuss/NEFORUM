@@ -1,6 +1,6 @@
 # Ghost setup guide
 
-For other ways to post, see **More help**.
+On Ghost(Pro) Starter, use hand-off under **More help**.
 
 ## Steps
 
@@ -29,56 +29,19 @@ For other ways to post, see **More help**.
 6. Type the title and add the tags NEFORUM shows you.
 7. Press **Publish**.
 
-### How it works
+### Limits and tips
 
-Status as of October 2026:
-- **Self-hosted Ghost**: the Admin API is free and unrestricted.
-- **Ghost(Pro)**: custom integrations and the Admin API are included in the **Publisher**, **Business** and **Custom** plans (plan comparison on ghost.org/pricing, checked 2026-10-11). **Starter** sites can't create an Admin API key. Use **Hand-off** there.
-- You don't need a developer account, app registration or app review.
-| Tier | What you need | Cost | Limits |
-|---|---|---|---|
-| **Open API** (recommended) | Owner or Administrator access to a Ghost site that allows custom integrations | Free when self-hosted. Ghost(Pro) Publisher or higher. | Ghost doesn't publish an API quota. Upload size depends on your Ghost setup. |
-| **Hand-off** | Any Ghost site you can sign in to | Free | NEFORUM copies the text to the clipboard and opens the editor. You paste it and press **Publish**. |
+Ghost(Pro) Publisher, Business and Custom support integrations. Starter requires hand-off. Protect the key: it controls your site. Delete the integration or press **Regenerate** to revoke.
 
-You don't register any redirect address.
+**Unlisted is public. Private and Followers are members-only.** Customize > **Who can read it** overrides with **Everyone** (`public`), **Members** (`members`), **Paid members** (`paid`) or **Specific tiers (chosen in Ghost)** (`tiers`). No newsletter email.
 
-To revoke access, delete the integration or press **Regenerate** on its Admin API key. Keep the key private: it can change everything on your site.
+Title up to 255 characters (first line fallback). JPEG, PNG, GIF, WebP or SVG. Disable **First photo as the featured image** in Customize > More options for all inline.
 
-### How NEFORUM signs requests
+Ghost publishes accepted schedules offline (`scheduled`, `status: scheduled`, UTC `published_at`). Drafts and rejected schedules stay local. Changing held posts removes the scheduled copy via `DELETE /ghost/api/admin/posts/<id>/` (204 or 404).
 
-The Admin API key is never sent as is.
-- header `{"alg": "HS256", "kid": "<key id>", "typ": "JWT"}`
-- payload `{"iat": <now>, "exp": <now + 5 minutes>, "aud": "/admin/"}`
-- signed with HMAC-SHA256 using the **hex-decoded** secret half of the key
+Check `https://` and device time on 401. Per-request HMAC-SHA256 tokens last 5 minutes. No sign-in renewal. Headers `Authorization: Ghost <token>`, `Accept-Version: v5.0`. JWT `{"alg": "HS256", "kid": "<key id>", "typ": "JWT"}` and `{"iat": <now>, "exp": <now + 5 minutes>, "aud": "/admin/"}`.
 
-The token is sent as `Authorization: Ghost <token>`, together with `Accept-Version: v5.0`. Because the token is made fresh for every request, there is no sign-in that expires or needs refreshing. Your device's clock must be correct, though. A clock that's more than a few minutes off makes Ghost reject the token with "HTTP 401".
-
-When you connect, NEFORUM reads `GET /ghost/api/admin/site/` to get the site title and public address. It then checks the key with `GET /ghost/api/admin/posts/?limit=1`.
-
-### What gets posted
-
-- **Title** is required, up to 255 characters.
-- **Text** becomes simple HTML and is sent with `POST /ghost/api/admin/posts/?source=html`. A blank line starts a new paragraph and `https://` links become clickable. To send your own HTML, turn on **The text is HTML** (Customize > More options). Turn on **Whole post as one HTML card** too to keep it exactly as written inside a single HTML card.
-- **Tags** go into the Ghost tags field as `[{"name": "..."}]`.
-- **Images**: each image is uploaded with `POST /ghost/api/admin/images/upload/` (multipart `file`, `purpose=image`). The **first image becomes the feature image**, and its alt text becomes `feature_image_alt`. Turn off **First photo as the featured image** (Customize > More options) to put every image in the post instead.
-- **Videos aren't uploaded.** Add videos in the Ghost editor.
-- **Status**: `published` or `draft`, as set for the account. **Publish as** (Customize) overrides it per post with **Published** or **Draft**. When Ghost holds the schedule, a published post goes as `scheduled` (see the next point).
-- **Scheduling**: if you let Ghost hold the schedule, NEFORUM sends `status: scheduled` and `published_at` (UTC). When Ghost answers `status: scheduled`, the post is shown as held by Ghost, and Ghost publishes it at that time, even when your device is off.
-  - Only posts that Ghost will publish can be held. With **Publish as** set to **Draft**, NEFORUM keeps the schedule on your device instead.
-  - If Ghost refuses the schedule (for example a time that is too close), NEFORUM also keeps the schedule on your device.
-  - When you edit, reschedule, delete or "publish now" a held post, NEFORUM deletes the scheduled copy with `DELETE /ghost/api/admin/posts/<id>/` (Ghost answers 204). If the copy is already gone (404), that counts as done.
-- **Visibility**: Public and Unlisted are sent as `public`, and Followers and Private as `members`. **Who can read it** (Customize) sets it directly: **Everyone** (`public`), **Members** (`members`), **Paid members** (`paid`) or **Specific tiers (chosen in Ghost)** (`tiers`).
-- **Other options** (Customize > More options): **Excerpt** (sent as `custom_excerpt`), **Original address (canonical URL)** (sent as `canonical_url`, useful when the post first appeared elsewhere) and **Address (slug)** (sent as `slug`).
-- **Newsletters**: NEFORUM never asks Ghost to email a post. Posts are published on the site only.
-
-### Limits
-
-- **Ghost(Pro) Starter** has no Admin API.
-- **No video, audio or file uploads.** Ghost has endpoints for these, but they aren't documented in the official API pages, so NEFORUM doesn't use them.
-- **Device clock.** The signed token is valid for at most 5 minutes, so a wrong clock causes "HTTP 401".
-- **No threads, no content warnings.** Blog posts are single posts.
-- **Unlisted** posts don't exist in Ghost. They are published as public, with a warning.
-- **Text is converted with simple rules, not full Markdown.** For full control, turn on both **The text is HTML** and **Whole post as one HTML card**. With **The text is HTML** alone, Ghost still converts your HTML into its editor cards and may change it.
+Checks: `GET /ghost/api/admin/site/`, `GET /ghost/api/admin/posts/?limit=1`. Upload: `POST /ghost/api/admin/images/upload/` (`file`, `purpose=image`). Posts: `POST /ghost/api/admin/posts/?source=html`, `feature_image_alt`, `slug`, `canonical_url`, `custom_excerpt`, tags `[{"name": "..."}]`.
 
 ### Sources
 

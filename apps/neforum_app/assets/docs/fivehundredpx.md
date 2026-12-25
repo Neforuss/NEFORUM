@@ -1,18 +1,18 @@
 # 500px setup guide
 
-Finish each artwork post in 500px.
+Publish in 500px.
 
 ## Steps
 
-1. Open **Accounts > Add account > Art and portfolios** and choose **500px**.
-2. Add an optional label.
+1. Choose **Accounts > Add account > Art and portfolios** > **500px**.
+2. Label (optional).
 3. Click **Add 500px**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
-1. In the composer, turn on **Artwork** under **Post to** and select your 500px account.
+1. Select **Post to > Artwork** and 500px.
 2. Add up to 30 photos, a title, the description and keywords as tags.
 3. Set the rating.
 4. Click the **Post to** button. NEFORUM copies the description to the clipboard.
@@ -24,24 +24,14 @@ Finish each artwork post in 500px.
 10. Choose a category, and the location, licence and privacy you want.
 11. If the rating is Mature or Adult, turn on **NSFW**.
 12. Click **Publish**.
-13. Back in NEFORUM, click **I posted it**.
-
-### How it works
-
-500px ended free API access on January 24, 2018, and existing keys stopped working on June 15, 2018. NEFORUM therefore hands your photos to the 500px app, or opens the website, and you publish.
-- **Rating:** 500px has an NSFW switch per photo.
-- **Ask not to train AI:** 500px has no such option, so this changes nothing here.
-- 500px only receives artwork. A post without **Artwork** turned on, or without a photo, shows an error and is not handed off.
-- 500px adds a watermark to uploads.
+13. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 
-- Up to 30 photos per upload.
-- Free (Basic) accounts get 60 uploads a month.
-- 500px recommends JPEG.
+Use JPEG. 500px adds a watermark. Up to 30 photos per upload and 60 uploads monthly on Basic (free). **Ask not to train AI** has no effect.
 
 ### Sources
 
-- 500px API: https://support.500px.com/hc/en-us/articles/360002435653-API
-- Upload limit for Basic accounts: https://support.500px.com/hc/en-us/articles/217175518-What-is-the-upload-limit-for-Basic-accounts
-- 500px (Wikipedia): https://en.wikipedia.org/wiki/500px
+- https://support.500px.com/hc/en-us/articles/360002435653-API
+- https://support.500px.com/hc/en-us/articles/217175518-What-is-the-upload-limit-for-Basic-accounts
+- https://en.wikipedia.org/wiki/500px

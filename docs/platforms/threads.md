@@ -1,6 +1,6 @@
 # Threads setup guide
 
-Create a free Meta app for your own profile, then connect with a token.
+From March 22, 2027, Meta's Threads API requires a **public 18+ profile**. Private profiles and profiles belonging to people under 18 cannot connect, and Meta revokes their existing tokens.
 
 ## Steps
 

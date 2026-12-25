@@ -27,30 +27,11 @@ Automatic uploads require LBRY desktop. Hand-off works on any device.
 6. Choose your channel.
 7. Publish.
 
-### Ways to connect
+### Limits and tips
 
-Status as of October 2026.
-| Tier | What you need | Cost | Result |
-|---|---|---|---|
-| **Auto** | The LBRY desktop app on the same computer, signed in with your Odysee account, and a little LBC | A deposit of 0.001 LBC per upload (returned if you remove the video) plus a tiny network fee | NEFORUM publishes the video in your channel itself. Any file size. |
-| **Hand-off** | Any Odysee account | Free | odysee.com's upload page opens with your title, description and tags ready to paste (web uploads up to 4 GB). |
-
-### How it works
-
-Odysee runs on LBRY, whose software (the **LBRY SDK**, `lbrynet`) is open source and has a documented JSON-RPC API. The LBRY desktop app runs the SDK on your computer at `http://localhost:5279`. NEFORUM asks it to `publish` your video: the SDK reads the file straight from disk (so large videos are fine), creates the claim in your channel and starts sending the video to the network.
-
-### What happens when you publish
-
-- The post's **title** becomes the video title (without one, NEFORUM uses the first line of the text), the text becomes the description, and up to five tags are added.
-- The claim name is made from the title plus a short random suffix (for example `my-first-video-3f9a1c`), so a new upload never replaces an older one.
-- When the SDK has accepted the upload, NEFORUM links to `https://odysee.com/<name>:<claim id>`.
-
-### Troubleshooting
-
-- **"The LBRY app is not running"**: the LBRY app is closed.
-- **Too little LBC**: if the wallet has too little LBC, NEFORUM says so.
+Free web uploads up to 4 GB. Automatic uploads allow any size and cost a tiny network fee plus 0.001 LBC deposit per upload, returned on removal. Keep LBRY open with enough LBC. Its local SDK (`lbrynet`, `http://localhost:5279`) runs `publish`. The title defaults to the first line. Up to five tags. Unique claims like `my-first-video-3f9a1c` prevent replacement. Result: `https://odysee.com/<name>:<claim id>`.
 
 ### Sources
 
 - LBRY SDK API (`publish`, `channel_list`, `status`): <https://lbry.tech/api/sdk>
-- Odysee upload page: <https://odysee.com/$/upload>
+- <https://odysee.com/$/upload>

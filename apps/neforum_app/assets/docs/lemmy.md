@@ -27,59 +27,24 @@ For other ways to post, see **More help**.
 5. Upload the image on the page with the image button next to the URL field, if your post has one.
 6. Press **Create**.
 
-### How it works
+### Limits and tips
 
-Lemmy is a federated, Reddit-like link aggregator: every post has a **title**, goes into a **community**, and can carry a link or an image plus Markdown text.
+Free. Password login only. NEFORUM checks `GET /api/v3/site` and stores only the token from `POST /api/v3/user/login`. No expiry on 0.19 (including 0.19.20). On 1.0 NEFORUM requests persistent login. Pre-1.4 connections there expire after one week. Reconnect after password change, logout or removal (`POST /api/v3/user/logout`).
 
-Status as of October 2026: the Lemmy API is free and open on every instance. NEFORUM uses HTTP API **v3**. Lemmy 0.19.x (current stable: 0.19.20) has it, and Lemmy 1.0 (in open beta since May 2026) still supports it.
-| Tier | What you need | Cost | Limits |
-|---|---|---|---|
-| **Open API** (recommended) | An account on a Lemmy instance: username or email and password, plus the 6-digit code if you use two-factor authentication. | Free | By default, **6 posts per 10 minutes** and **6 image uploads per hour** per IP address. Each instance can change these limits and sets its own image size limit. |
-| **Hand-off** | An account on the instance, logged in in your browser | Free | NEFORUM opens the instance's **Create post** page with the title, link, text and community filled in. You press **Create** yourself. Images can't be attached automatically. |
-- NEFORUM calls `POST /api/v3/user/login` once. Your instance answers with a login token (a JWT), and NEFORUM keeps **only that token**, in your device's secure storage. **Your password is not stored.**
-- It reads `GET /api/v3/site` for your profile name, avatar, the Lemmy version and the instance's list of languages.
-- It looks up the default community with `GET /api/v3/community?name=...`. If your instance has never seen that community, NEFORUM asks it to fetch it (`resolve_object`).
+One community per target. Repeated cross-posts may count as spam. Defaults per IP: 6 posts per 10 minutes and 6 image uploads hourly. Title 3 to 200 characters, first line fallback. Markdown 50,000 characters, no threads. HTTP, HTTPS or magnet URL up to 2,000 characters. One image (`POST /pictrs/image`) becomes the URL, `alt_text` up to 1,500 characters. Assumed 20 MB, but instances may lower or disable uploads. Audio since 1.4.1 becomes still-image video at 1 fps (900 frames, 15 minutes), otherwise a hosted link. Schedule locally.
 
-The token has no end date on Lemmy 0.19. On Lemmy 1.0 a login ends after one week unless the app asks to stay logged in, and NEFORUM asks. An account connected before NEFORUM 1.4 on a 1.0 server keeps its one-week end date, shown in **Accounts**: connect it again. The token stops working when you log out of that session, change your password, or remove the account in NEFORUM (which logs it out with `POST /api/v3/user/logout`).
-
-### What gets posted
-
-- **Title:** required, 3 to 200 characters, on one line.
-- **Community:** required. To post somewhere else, set **Community** (`name@instance`) or **Community ID** (under More options) in the post's **Customize** sheet.
-- **Body:** Markdown, up to 50,000 characters. Long posts are **not** split into threads, because Lemmy has no threads.
-- **Link:** your post's link goes into Lemmy's own URL field (http, https or magnet; max 2,000 characters).
-- **Image:** one image per post. It is uploaded to your instance (`POST /pictrs/image`) and becomes the post's URL. Alt text is sent as `alt_text` (max 1,500 characters). If the post has **both** a link and an image, the link goes in the URL field and the image appears at the top of the body.
-- **Video:** only works where the instance admin allows video uploads. Many instances don't.
-- **NSFW:** the "sensitive" switch sets Lemmy's NSFW flag.
-- **Language:** if your post has a language that your instance knows, NEFORUM sends it.
-- **Hashtags and content warnings:** Lemmy has neither, so NEFORUM doesn't add `#tags`.
-
-### Limits
-
-- **One community per post.** Cross-posting the same item to several communities on one account takes several targets, and it quickly runs into the 6-posts-per-10-minutes limit.
-- **Sound files go as a video that plays in the post** (1.4.1). It is made at 1 frame a second, because Lemmy's media server takes at most 900 frames by default, so a track up to 15 minutes fits. A longer track, or a device that cannot make videos, sends a link to the file on your media host instead (Settings > Media hosting). Some instances remove the sound from uploaded videos (lemmy.world keeps it). NEFORUM checks the uploaded video, and if its sound is gone it deletes that upload and links the video from your media host instead.
-- **Image size is set by each instance.** NEFORUM assumes 20 MB, the stock nginx limit, but some instances accept much less (some only a few hundred kB). If your instance refuses the image, post it with a link to an image hosted elsewhere.
-- **No server-side scheduling.** Lemmy 1.0 adds scheduled posts, but it's still in beta.
-- **Login with SSO or OAuth** (Lemmy 1.0 lets instances offer external identity providers) is not supported. You need a password login.
-- **New accounts:** if your instance requires approval or email verification, you can't connect until that's done.
-- **Hand-off:** the Create post page can't receive files. The prefilled page only works while you're logged in to your instance in that browser.
-
-### Mbin, Kbin and PieFed
-
-These look like Lemmy and federate with it, but their APIs are different, so the Lemmy option **does not work** with them.
-- **Mbin / Kbin:** a completely different REST API with real OAuth2 logins. Each user would register their own app on their instance (`POST /api/client`; some instances allow only admins to do this). The default limit is just 2 new threads per 6 minutes. **Not supported yet.** You can still post to Mbin magazines from a Lemmy account through federation. Paste the magazine's address as the community, for example `https://kbin.earth/m/fediverse`.
-- **PieFed:** says it is "95 % like Lemmy", but its API is at `/api/alpha` and uses different field names (`title` instead of `name`, and `{username, password}` to log in). **Not supported yet.** PieFed communities can also be reached from a Lemmy account through federation.
+`GET /api/v3/community?name=...` accepts `name` or `name@instance`. Check federation for `resolve_object` issues. PieFed's claimed 95% similarity doesn't make `/api/alpha` compatible (`title`, `{username, password}`). Use federation. Mbin/Kbin OAuth2 (`POST /api/client`, sometimes admin-only, default 2 threads per 6 minutes) isn't supported. Use federation with `https://kbin.earth/m/fediverse`. Tags use `#tags`.
 
 ### Sources
 
-- Lemmy API documentation (lemmy-js-client): https://join-lemmy.org/api/
-- API v4 / Lemmy 1.0 notes: https://join-lemmy.org/docs/contributors/09-api-v4.html
-- Lemmy 1.0 open beta announcement: https://join-lemmy.org/news/2026-05-19_-_Open_beta_testing_for_Lemmy_1.0.0
+- https://join-lemmy.org/api/
+- https://join-lemmy.org/docs/contributors/09-api-v4.html
+- https://join-lemmy.org/news/2026-05-19_-_Open_beta_testing_for_Lemmy_1.0.0
 - `CreatePost` type (0.19): https://github.com/LemmyNet/lemmy-js-client/blob/release/v0.19/src/types/CreatePost.ts
-- Client calls (login, community, upload): https://github.com/LemmyNet/lemmy-js-client/blob/release/v0.19/src/http.ts
-- Error codes and HTTP status mapping: https://github.com/LemmyNet/lemmy/blob/release/v0.19/crates/utils/src/error.rs
-- Title, body, URL and alt-text limits: https://github.com/LemmyNet/lemmy/blob/main/crates/utils/src/utils/validation.rs
-- Rate limiting: https://github.com/LemmyNet/lemmy/blob/release/v0.19/crates/utils/src/rate_limit/mod.rs
-- Create post page parameters: https://github.com/LemmyNet/lemmy-ui/blob/release/v0.19/src/shared/components/post/create-post.tsx
-- Mbin API for developers: https://docs.joinmbin.org/app_developers/
+- https://github.com/LemmyNet/lemmy-js-client/blob/release/v0.19/src/http.ts
+- https://github.com/LemmyNet/lemmy/blob/release/v0.19/crates/utils/src/error.rs
+- https://github.com/LemmyNet/lemmy/blob/main/crates/utils/src/utils/validation.rs
+- https://github.com/LemmyNet/lemmy/blob/release/v0.19/crates/utils/src/rate_limit/mod.rs
+- https://github.com/LemmyNet/lemmy-ui/blob/release/v0.19/src/shared/components/post/create-post.tsx
+- https://docs.joinmbin.org/app_developers/
 - PieFed API: `https://<instance>/api/alpha/swagger`

@@ -1,18 +1,18 @@
 # Cara setup guide
 
-Finish each artwork post in Cara.
+Publish in Cara.
 
 ## Steps
 
-1. Open **Accounts > Add account > Art and portfolios** and choose **Cara**.
-2. Add an optional label.
+1. Choose **Accounts > Add account > Art and portfolios** > **Cara**.
+2. Label (optional).
 3. Click **Add Cara**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
-1. In the composer, turn on **Artwork** under **Post to** and select your Cara account.
+1. Select **Post to > Artwork** and Cara.
 2. Add your images and the post text (up to 1,200 characters). Tags go into the text as hashtags.
 3. Set the rating and **Made with AI**.
 4. Click the **Post to** button. NEFORUM copies the text to the clipboard.
@@ -24,29 +24,19 @@ Finish each artwork post in Cara.
 10. Tick **Add to Portfolio** if the work should show in your portfolio too.
     - Leave it off for AI-generated work and use Cara's AI label.
 11. Click **Post**.
-12. Back in NEFORUM, click **I posted it**.
-
-### How it works
-
-Cara has no API: no developer program, no OAuth, no keys and no app passwords. Its site refuses programs that are not a browser, and it has fought large scrapes of its artists' work. NEFORUM never automates it: you post from the Cara app or from cara.app.
-- **Rating:** Cara does not host NSFW work. NEFORUM refuses Adult artwork for Cara and shows a warning for Mature artwork.
-- **Made with AI:** Cara's terms keep AI-generated work out of portfolios and ask for an AI label elsewhere. NEFORUM shows a warning and tells you to leave **Add to Portfolio** off.
-- **Ask not to train AI:** Cara adds NoAI tags by default and offers Glaze, so there is nothing to set.
-- Cara only receives artwork. A post without **Artwork** turned on, or without an image, shows an error and is not handed off.
-- Cara cannot change the images of a post afterwards, only its text.
-- Albums can only be edited in a desktop browser.
+12. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 
-- Post text: up to 1,200 characters.
-- Videos only as YouTube or Sketchfab embeds, added on Cara itself.
-- Cara publishes no file size or image limit. One app review reports 10 images per post (unverified), so NEFORUM hands over up to 10.
+Use images or GIFs. Add video on Cara as YouTube or Sketchfab embeds.
+
+Images cannot change after posting. Limit text to 1,200 characters. NEFORUM sends up to 10 images (reported limit unverified). No NSFW. Adult is blocked, Mature triggers a warning. Label AI work and keep it out of portfolios. NoAI is automatic. Glaze is available.
 
 ### Sources
 
-- Cara FAQ: https://blog.cara.app/blog/faq
-- Cara app features: https://blog.cara.app/blog/caras-app-features
-- Roadmap and known issues: https://blog.cara.app/blog/roadmap-and-known-issues
-- Terms: https://blog.cara.app/terms
-- Cara for iPhone: https://apps.apple.com/app/id6450934458
-- Cara for Android: https://play.google.com/store/apps/details?id=com.caraproject.app
+- https://blog.cara.app/blog/faq
+- https://blog.cara.app/blog/caras-app-features
+- https://blog.cara.app/blog/roadmap-and-known-issues
+- https://blog.cara.app/terms
+- https://apps.apple.com/app/id6450934458
+- https://play.google.com/store/apps/details?id=com.caraproject.app

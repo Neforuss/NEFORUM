@@ -4,13 +4,13 @@ Choose hand-off for public posts. Personal developer apps publish privately.
 
 ## Steps
 
-These steps set up hand-off (recommended).
 
-1. In NEFORUM, add **TikTok** and choose **Hand-off**. Nothing else to set up.
+
+1. In NEFORUM, add **TikTok** and choose **Hand-off**. 
 2. Publish your post. NEFORUM copies your caption to the clipboard and opens TikTok:
    - **Phone:** the share sheet opens with your video/photos. Pick **TikTok**.
    - **Desktop:** TikTok Studio's upload page opens on the right tab: [photo](https://www.tiktok.com/tiktokstudio/upload?tab=photo) for photo posts, including the text card NEFORUM makes from a words-only post, and [video](https://www.tiktok.com/tiktokstudio/upload?tab=video) otherwise. Use **Save media to Downloads** and drag the files in.
-3. Paste the caption: long-press the caption box on a phone, or press Ctrl+V in the caption box on a computer.
+3. Paste the caption (phone: long-press; computer: Ctrl+V).
 4. Choose who can watch.
 5. Tap **Post**.
 

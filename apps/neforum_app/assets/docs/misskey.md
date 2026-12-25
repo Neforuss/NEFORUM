@@ -1,6 +1,6 @@
 # Misskey setup guide
 
-Finish publishing in Misskey.
+Connect through your server or paste a token under **More help**.
 
 ## Steps
 
@@ -37,62 +37,25 @@ You don't register either address anywhere. Misskey accepts them without any set
 2. Stay signed in to your server in your browser.
 3. When you publish, NEFORUM opens the server's share page with your text filled in. Attach media in the composer and press **Note** yourself.
 
-### Ways to connect
+### Limits and tips
 
-Status as of October 2026: the API is free and open on every server.
-| Tier | What you need | Cost | Limits |
-|---|---|---|---|
-| **Open API** (recommended) | An account on the server. You sign in through the browser (MiAuth), or you paste an access token. | Free | About 300 notes and 120 file uploads per hour per user (upstream defaults; your server can change them). File size and Drive space are set by your server. |
-| **Hand-off** | An account on the server, signed in in your browser | Free | NEFORUM opens the server's share page with your text filled in. You press **Note** yourself. Files can't be attached automatically. |
+Free. Tokens never expire. Revoke under **Settings > API** or **Settings > Apps** for MiAuth. Reconnect afterwards. Checks: `POST /api/i`, `POST /api/meta`.
 
-Tokens from either sign-in method never expire. To revoke one, go to **Settings > API** (for tokens you made) or **Settings > Apps** (for MiAuth sign-ins).
+Public uses `public` (or `home` if restricted), Unlisted `home`, Followers `followers`. Private (`specified`) includes mentions like `@user@host`. Content warning `cw` up to 100 characters. Tags use `#tags`, reaction options `reactionAcceptance`.
 
-### How it works
-
-### When you connect
-
-- NEFORUM reads `POST /api/meta` to get your server's real **note length limit** (`maxNoteTextLength`) and file limits. Servers differ: misskey.io allows 3000 characters, while some Sharkey servers allow 100000.
-- It checks the token with `POST /api/i`. This also reads your account's role policies: maximum file size, Drive capacity, the file types you may upload, and whether you may post publicly.
-
-### Posting
-
-- **Text** is MFM, Misskey's Markdown-like format. `#tags` and `@user@host` mentions are linked automatically.
-- **Content warning** (`cw`): up to 100 characters.
-- **Visibility**: Public → `public`, Unlisted → `home`, Followers → `followers`, Private → `specified`. A `specified` note can only be seen by you and the people you mention. If your role can't post publicly, NEFORUM sends the note as `home`.
-- **Media**: up to 16 files per note, and images and videos can be mixed. Each file is uploaded to your Drive first (`drive/files/create`). Alt text goes in the file comment (max 512 characters). The "sensitive" switch marks the uploaded files as sensitive.
-- **Long posts** become a thread.
-- **Misskey options** (the post's **Customize** sheet): **This server only** keeps the note on your server and doesn't federate it. **Who can see it** overrides the mapping above. Under **More options**, **Reactions** limits which reactions the note takes and **Channel ID** posts it in a channel.
-
-### Hand-off
-
-The share page can only use files that are already in your Drive.
-
-### Limits
-
-- **Note length for splitting.** NEFORUM decides whether to split a post into a thread using the default limit of 3000 characters. The higher limit some servers allow is used when your post is checked, but not when it's split. So on a 100000-character Sharkey server, a 5000-character post is still sent as a thread.
-- **Characters are counted slightly high.** NEFORUM counts in UTF-16 units, so emoji count as 2 characters here and 1 on the server. You may get a warning a little before you reach the real limit.
-- **No server-side scheduling.** Misskey 2025.10+ can schedule notes through its drafts API. That API needs an extra permission (`write:account`), and most servers allow only **one** pending scheduled note per user by default.
-- **Drive space.** Uploaded media stays in your Drive (100 MB by default on many servers).
-- **Your server's own rules.** Sensitive-media detection and prohibited-word lists can reject a post.
-- **Hand-off can't attach files** (see *Hand-off* above).
-- **Older forks.** Firefish and Iceshrimp-JS are no longer actively developed. They keep the older API, so newer options such as `reactionAcceptance` may be ignored.
-
-### Troubleshooting
-
-- **"Drive is full"**: your Drive has no room for the upload. Delete old files on the website to make room.
-- **The server rejects a post with its own message**: sensitive-media detection or a prohibited-word list refused it.
+Defaults per user about 300 notes and 120 uploads hourly. Servers vary (`maxNoteTextLength`). Splitting uses 3000 even on Sharkey with 100000. For a single 5000-character note write a network version. UTF-16 counts emoji as 2 versus 1. Mix up to 16 files. Alt text 512 characters. Mark sensitive files. Uploads remain in Drive (often 100 MB). Scheduling stays local even on 2025.10+ because drafts need `write:account`.
 
 ### Sources
 
-- Access tokens: https://misskey-hub.net/en/docs/for-developers/api/token/
-- MiAuth: https://misskey-hub.net/en/docs/for-developers/api/token/miauth/
-- Permissions: https://misskey-hub.net/en/docs/for-developers/api/permission/
-- Endpoints: https://misskey-hub.net/en/docs/for-developers/api/endpoints/
-- Share form: https://misskey-hub.net/en/docs/for-users/features/share-form/
-- Apps: https://misskey-hub.net/en/docs/for-users/resources/apps/
+- https://misskey-hub.net/en/docs/for-developers/api/token/
+- https://misskey-hub.net/en/docs/for-developers/api/token/miauth/
+- https://misskey-hub.net/en/docs/for-developers/api/permission/
+- https://misskey-hub.net/en/docs/for-developers/api/endpoints/
+- https://misskey-hub.net/en/docs/for-users/features/share-form/
+- https://misskey-hub.net/en/docs/for-users/resources/apps/
 - `notes/create`: https://github.com/misskey-dev/misskey/blob/develop/packages/backend/src/server/api/endpoints/notes/create.ts
 - `drive/files/create`: https://github.com/misskey-dev/misskey/blob/develop/packages/backend/src/server/api/endpoints/drive/files/create.ts
 - `i`: https://github.com/misskey-dev/misskey/blob/develop/packages/backend/src/server/api/endpoints/i.ts
-- Error handling and rate limits: https://github.com/misskey-dev/misskey/blob/develop/packages/backend/src/server/api/ApiCallService.ts
-- Limits: https://github.com/misskey-dev/misskey/blob/develop/packages/backend/src/const.ts
+- https://github.com/misskey-dev/misskey/blob/develop/packages/backend/src/server/api/ApiCallService.ts
+- https://github.com/misskey-dev/misskey/blob/develop/packages/backend/src/const.ts
 - Your server's live API reference: `https://<your-server>/api-doc`

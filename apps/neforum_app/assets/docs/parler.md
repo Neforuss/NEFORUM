@@ -25,36 +25,13 @@ Finish publishing in Parler.
 3. Check the post and click **Post** (or press Ctrl+Enter).
 4. To have the extension press **Post** itself, turn on **Post automatically** in Settings > Browser extension. It is off by default and waits three seconds, which you can stop.
 
-### Ways to connect
+### Limits and tips
 
-Status as of November 2026.
-| Tier | What you need | Cost | Result |
-|---|---|---|---|
-| **Hand-off** (only tier) | Any Parler account | Free | NEFORUM copies your post and opens Parler's composer. You paste it, or the browser extension fills it in, and you click **Post**. |
-
-### How it works
-
-### Why there is no automatic posting through an API
-
-- Parler publishes **no API for posting**.
-- The unofficial client parler-py-api was archived on 2026-03-08. NEFORUM never used it and never asks for your Parler login.
-- Parler documents no link that fills in its composer (`/compose` only opens it), so the text goes on the clipboard, or the browser extension types it in.
-
-### Parler's terms
-
-Parler's Terms of Service (last modified 2026-04-28) forbid reaching the service "through automated means in a manner that puts excessive demand on the Services".
-
-### Limits
-
-These were read from Parler's web composer and the code it loads on 2026-11-13.
-- Text: **300 characters** on a free account, **2000** with Parler Premium.
-- Up to **4 photos, GIFs and videos per post, together**.
-- Photos: JPEG, PNG, GIF and WebP, up to **20 MB** each.
-- Videos: MP4, MOV and WebM, up to **500 MB** and **60 minutes**. ParlerPlay (Parler's video site) takes uploads up to 10 GB; that is a separate upload page.
+Free hand-off. Terms (2026-04-28) prohibit automation that places excessive demand on Parler. Limits observed 2026-11-13 may change. `/compose` opens an empty editor. Free text limit 300 characters, Premium 2000. Up to 4 files combined. JPEG/PNG/GIF/WebP up to 20 MB each or MP4/MOV/WebM up to 500 MB and 60 minutes. ParlerPlay separately accepts 10 GB.
 
 ### Sources
 
-- Parler Terms of Service: https://parler.com/terms-of-service
-- Parler help centre, Posting: https://parler-support.zendesk.com/hc/en-us/articles/32103922111508-Posting
-- Parler help centre, ParlerPlay FAQ (10 GB uploads): https://parler-support.zendesk.com/hc/en-us/articles/32152075767060
-- Parler's web composer: https://app.parler.com/compose
+- https://parler.com/terms-of-service
+- https://parler-support.zendesk.com/hc/en-us/articles/32103922111508-Posting
+- https://parler-support.zendesk.com/hc/en-us/articles/32152075767060
+- https://app.parler.com/compose

@@ -1,16 +1,16 @@
 # Cara setup guide
 
-Finish each artwork post in Cara.
+Publish in Cara.
 
 ## Steps
 
-1. Open **Accounts > Add account > Art and portfolios** and choose **Cara**.
-2. Add an optional label.
+1. Choose **Accounts > Add account > Art and portfolios** > **Cara**.
+2. Label (optional).
 3. Click **Add Cara**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
 1. Select **Post to > Artwork** and Cara.
 2. Add your images and the post text (up to 1,200 characters). Tags go into the text as hashtags.
@@ -24,7 +24,7 @@ Finish each artwork post in Cara.
 10. Tick **Add to Portfolio** if the work should show in your portfolio too.
     - Leave it off for AI-generated work and use Cara's AI label.
 11. Click **Post**.
-12. In NEFORUM, click **I posted it**.
+12. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 

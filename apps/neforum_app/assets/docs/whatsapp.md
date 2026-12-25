@@ -21,37 +21,15 @@ Finish publishing in WhatsApp.
 
 For a **text Status**, open **Updates**, tap the pencil, paste (your text is on the clipboard) and send.
 
-### Ways to connect
+### Limits and tips
 
-Status as of October 2026.
-| Tier | What you need | Cost | Result |
-|---|---|---|---|
-| **Hand-off** (only tier) | Any WhatsApp account. The WhatsApp app (phone), or WhatsApp Web / Desktop (computer) | Free | WhatsApp opens with your text or media. You pick a chat, **My status** or a **Channel** and tap **Send**. |
-
-### How it works
-
-### Why there is no automatic posting
-
-- WhatsApp has **no public API for Status or Channels**.
-- The **WhatsApp Business Platform** (Cloud API) is a paid service for businesses to message their customers. Since 1 July 2025 it bills per message. It **cannot** post to Status or Channels either, so it does not help a cross-poster.
-- Unofficial libraries that act like WhatsApp Web (for example Baileys) break WhatsApp's terms of service and often get numbers banned.
-
-### Limits
-
-- Text: WhatsApp publishes no length limit for messages.
-- Media: up to 100 photos or videos at once (WhatsApp Help Center, web/desktop). Status videos are cut at about 60 seconds; older app versions cut them at 30 s. This limit is reported, not documented.
-
-### Known limitations
-
-- NEFORUM **cannot preselect** Status or a Channel.
-- The `wa.me` link carries text only.
-- WhatsApp Business users: the share sheet also lists the **WhatsApp Business** app (`com.whatsapp.w4b`); it works the same way.
+Free. Choose Status or Channel yourself. `wa.me` carries text only, with no published message limit. Web/Desktop accepts 100 photos or videos at once. Status reportedly cuts video at about 60 seconds (older versions 30). **WhatsApp Business** (`com.whatsapp.w4b`) also works. The Cloud API charges per message since 1 July 2025 and cannot post Status or Channels. Unofficial clients such as Baileys violate terms and often get numbers banned.
 
 ### Sources
 
 - Click to chat, checked live 2026-10-07/10: `https://wa.me/?text=hello%20world` redirects to `https://api.whatsapp.com/send/?text=hello+world&type=custom_url&app_absent=0`
-- How to use click to chat: https://faq.whatsapp.com/5913398998672934
-- How to send media (web/desktop): https://faq.whatsapp.com/en/web/28080001
-- How to create and share status updates: https://faq.whatsapp.com/en/android/26000031
-- WhatsApp Business Platform overview: https://developers.facebook.com/docs/whatsapp/overview
-- WhatsApp Business Platform pricing: https://developers.facebook.com/docs/whatsapp/pricing
+- https://faq.whatsapp.com/5913398998672934
+- https://faq.whatsapp.com/en/web/28080001
+- https://faq.whatsapp.com/en/android/26000031
+- https://developers.facebook.com/docs/whatsapp/overview
+- https://developers.facebook.com/docs/whatsapp/pricing

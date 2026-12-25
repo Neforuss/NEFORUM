@@ -1,17 +1,17 @@
 # pixiv setup guide
 
-Finish each artwork post in pixiv.
+Publish in pixiv.
 
 ## Steps
 
-1. In NEFORUM, open **Accounts** and click **Add account**.
-2. Click **Art and portfolios** and choose **pixiv**.
+1. Open **Accounts > Add account**.
+2. Under **Art and portfolios**, choose **pixiv**.
 3. Optionally type a label, for example your pixiv name.
 4. Click **Add pixiv**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
 1. Select **Post to > Artwork** and pixiv.
 2. Add your images (in page order), a title, the caption and up to 10 tags.
@@ -28,7 +28,7 @@ Finish each artwork post in pixiv.
     - Adult: **R-18** (**R-18G** for grotesque content).
 11. Set **AI-generated** to **Yes** if the work was made with AI, otherwise **No**.
 12. Click **Post**.
-13. In NEFORUM, click **I posted it**.
+13. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 

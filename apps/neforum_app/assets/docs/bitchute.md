@@ -24,20 +24,6 @@ Finish publishing in BitChute.
 10. Choose the content sensitivity.
 11. Publish.
 
-### How it works
+### Limits and tips
 
-| Tier | What you need | Cost | Result |
-|---|---|---|---|
-| **Hand-off** (only tier) | A BitChute account with a channel | Free | bitchute.com opens with your title, description and up to three search hashtags ready to paste; you pick the video and a thumbnail and publish. |
-
-Status as of October 2026.
-
-BitChute uploads only through its website: it has no upload API.
-
-**Shortcut:** BitChute can import your new YouTube videos by itself.
-
-### Limits
-
-- Title up to **100** characters; description up to **3,000** (5,000 for members); up to **three** search hashtags.
-- Video formats: MOV, MP4, AVI, WMV, 3GP, OGG, WEBM, MKV, M4V. 16:9 is preferred.
-- A thumbnail is required.
+Free with a channel. Title 100 characters, description 3,000 (5,000 for members), three search hashtags. Thumbnail required. Prefer 16:9 MOV, MP4, AVI, WMV, 3GP, OGG, WEBM, MKV or M4V. BitChute can import new YouTube videos.

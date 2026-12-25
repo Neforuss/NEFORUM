@@ -1,17 +1,17 @@
 # Ko-fi setup guide
 
-Finish each artwork post in Ko-fi.
+Publish in Ko-fi.
 
 ## Steps
 
-1. In NEFORUM, open **Accounts** and click **Add account**.
-2. Click **Art and portfolios** and choose **Ko-fi**.
-3. Optionally type a label, for example your Ko-fi page name.
+1. Open **Accounts > Add account**.
+2. Under **Art and portfolios**, choose **Ko-fi**.
+3. Optionally label the account.
 4. Click **Add Ko-fi**.
 
 ## More help
 
-### Steps: posting artwork
+### Publish artwork
 
 1. Select **Post to > Artwork** and Ko-fi.
 2. Add up to 8 images, a title, the text and tags.
@@ -19,12 +19,12 @@ Finish each artwork post in Ko-fi.
 4. Sign in to Ko-fi if asked.
 5. Open your Ko-fi page and click **Create**, then **Add Something**, then **Image Post**.
 6. Click **Save media to Downloads** and add the images to the post.
-7. Copy the **Title** into the title field.
-8. Paste the text into the post body.
-9. Copy the **Tags** into the tags field.
+7. Copy **Title** into Title.
+8. Paste the text ininto the body.
+9. Copy **Tags** into Tags.
 10. Choose the audience: everyone, monthly supporters or specific membership tiers.
 11. Click **Publish**, or schedule the post or save it as a draft.
-12. In NEFORUM, click **I posted it**.
+12. Confirm **I posted it** in NEFORUM.
 
 ### Limits
 

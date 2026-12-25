@@ -36,52 +36,22 @@ For other ways to post, see **More help**.
    - On a phone, NEFORUM shares the images to the DeviantArt app.
    - Set the rating, **Created using AI tools** and **NoAI** as the steps say, then press **Submit**.
 
-### How it works
+### Limits and tips
 
-DeviantArt only receives posts marked as artwork, with at least one image.
+API uploads one image via private Sta.sh. If publishing fails, finish the Sta.sh draft. Retrying uploads again. Website limit 10, or 100 with Core. Title or first line up to 50 characters. Tags lose punctuation (`oil-painting` becomes `oilpainting`). Mature maps to Moderate, Adult to Strict. Mark AI work. NoAI defaults on.
 
-1. **Sta.sh submit** puts the image in your Sta.sh, DeviantArt's private staging area, with the title, description, tags and AI labels.
+Sign-in lasts an hour, renewed on posting. After 3 idle months **Reconnect**. Renewal keys may rotate. Use **Settings > Sync** across devices. Match redirects exactly, including `http://localhost:52771/callback` if registered. Verify email for `unverified_account`. For policy errors 0 or 1 submit manually once. HTTP 429 retries later.
 
-2. **Sta.sh publish** turns that draft into a deviation and sets the rating.
-| NEFORUM | DeviantArt |
-|---|---|
-| Title (or the first line of the text) | Title, up to 50 characters, the length DeviantArt's submit form takes. NEFORUM asks you to shorten a longer title |
-| Text | Description (artist comments), with its line breaks |
-| Tags | Tags. DeviantArt takes letters, digits and underscores only, so NEFORUM drops other characters (`oil-painting` becomes `oilpainting`) |
-| Rating: general | Not mature |
-| Rating: mature | Mature, level **Moderate** |
-| Rating: adult | Mature, level **Strict** |
-| Made with AI | Created using AI tools (`is_ai_generated`) |
-| Ask not to train AI | NoAI (`noai`). DeviantArt opts every deviation out of AI datasets by default |
-
-The renewal key lasts 3 months: if NEFORUM does not post to DeviantArt for about 3 months, click **Reconnect** once. Accounts shows the expected date, worked out from that 3-month rule. DeviantArt's documents do not say whether a renewal hands out a new key, so NEFORUM treats it as if it does: without **Settings > Sync**, an account copied to a second device may stay connected on only one of them.
-
-Your client secret, if your app is Confidential, stays in this device's secure storage.
-
-### Limits
-
-- **One image per deviation** through the API. On the website (hand-off), a deviation holds up to 10 images, or 100 with a Core membership.
-- **No fixed quota.** DeviantArt slows down apps that send too many requests (HTTP 429); NEFORUM tries again later.
-- **Verified email.** DeviantArt refuses posts from accounts whose email address is not verified.
-- **File types and sizes**: DeviantArt's API documentation lists none.
-- **API License Agreement**: the API is free, but DeviantArt may add fees with 60 days' notice, and either side may end the agreement with 30 days' notice.
-
-### Troubleshooting
-
-- **"DeviantArt refused the return address"**: the redirect URI in your app's whitelist must match exactly, character for character. If you whitelisted `http://localhost:52771/callback` instead, enter that address in **Redirect URI (advanced)**.
-- **"Verify your email address first"**: DeviantArt answered `unverified_account`.
-- **"Accept DeviantArt's submission policy" or "terms of service"**: DeviantArt answered with error code 0 or 1.
-- **Publishing failed after the upload**: the image waits in your Sta.sh as a draft.
-- **"DeviantArt refused the sign-in"**: click **Reconnect** on the account.
+Free API. Fees require 60 days' notice, termination 30 days.
 
 ### Sources
 
 - The signed-in user (`user/whoami`, scopes `basic` and `user`): <https://deviantart.readme.io/reference/user_whoami.md>
 - Sta.sh submit (fields `file`, `title`, `artist_comments`, `tags[]`, `is_ai_generated`, `noai`): <https://deviantart.readme.io/reference/stash_submit.md>
 - Sta.sh publish (`itemid`, `is_mature`, `mature_level` strict or moderate, error codes 0 to 9): <https://deviantart.readme.io/reference/stash_publish.md>
-- Authentication (Public and Confidential clients, PKCE, token lifetimes, exact redirect URIs): <https://deviantart.readme.io/docs/authentication.md>
-- Getting started (User-Agent and compression required): <https://deviantart.readme.io/docs/getting-started.md>
-- Errors and rate limiting: <https://deviantart.readme.io/docs/errors.md>
-- API License Agreement: <https://www.deviantart.com/about/policy/api/>
-- Multi-image deviations: <https://www.deviantart.com/team/journal/Extend-your-creativity-with-multi-image-deviations-1127107538>
-- NoAI by default: <https://www.deviantart.com/team/journal/A-New-Standard-for-Opting-Out-of-AI-Datasets-934500371>
+- <https://deviantart.readme.io/docs/authentication.md>
+- <https://deviantart.readme.io/docs/getting-started.md>
+- <https://deviantart.readme.io/docs/errors.md>
+- <https://www.deviantart.com/about/policy/api/>
+- <https://www.deviantart.com/team/journal/Extend-your-creativity-with-multi-image-deviations-1127107538>
+- <https://www.deviantart.com/team/journal/A-New-Standard-for-Opting-Out-of-AI-Datasets-934500371>
