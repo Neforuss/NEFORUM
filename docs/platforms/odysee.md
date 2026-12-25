@@ -7,7 +7,7 @@ Automatic uploads require LBRY desktop. Hand-off works on any device.
 1. Install the LBRY desktop app from <https://lbry.com/get>.
 2. Open the LBRY app.
 3. Sign in with your **Odysee account**, so the app's wallet holds your channel (it syncs with Odysee).
-4. Make sure the wallet has a little **LBC**.
+4. Fund the wallet with **LBC**.
    - Each upload locks a deposit (0.001 LBC by default), which comes back if you remove the video.
 5. In NEFORUM, add an account, open **Video sites**, choose **Odysee**, then **Auto**.
 6. Enter your **channel**, for example `@mychannel`.

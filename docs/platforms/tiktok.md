@@ -18,18 +18,18 @@ Choose hand-off for public posts. Personal developer apps publish privately.
 
 ### Steps: your own API keys (advanced; private posts only)
 
-Read *Before you use the API* below first. Do the last steps in NEFORUM on Windows, macOS or Linux.
+Read *Before you use the API*. Finish on Windows, macOS or Linux.
 
 1. Set your TikTok account to private: TikTok app > Settings and privacy > Privacy > Private account.
    - Otherwise TikTok refuses the upload with `unaudited_client_can_only_post_to_private_accounts`.
 2. Sign in at <https://developers.tiktok.com/> with any TikTok account and open **Manage apps**.
 3. Create an app.
-   - Fill in the name, a 1024x1024 icon, category, description, and the Terms of Service and Privacy Policy URLs it asks for. You do not need to submit it for review.
+   - Supply a name, 1024x1024 icon, category, description, Terms of Service and Privacy Policy URLs. Review is optional.
 4. Click **Add products** and add **Login Kit** and **Content Posting API**.
 5. In Content Posting API, turn on **Direct Post**.
 6. Switch to **Sandbox** (top of the app page) and create a sandbox.
 7. Under **Sandbox settings > Target users**, add your own TikTok account.
-   - You log into that account and accept the developer terms. It can take up to an hour to appear.
+   - Sign in and accept the developer terms. Allow an hour.
 8. In the sandbox's **Login Kit** settings, choose the **Desktop** platform and add this redirect URI exactly:
 
    ```

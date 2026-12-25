@@ -4,8 +4,8 @@ Finish publishing in BitChute.
 
 ## Steps
 
-1. In NEFORUM, add an account, open **Video sites** and choose **BitChute**.
-2. Optionally type a label.
+1. When adding an account, choose **Video sites** > **BitChute**.
+2. Label (optional).
 3. Click **Add BitChute**.
 
 ## More help

@@ -21,8 +21,8 @@ Publish in Ko-fi.
 7. Copy **Title** into Title.
 8. Paste the text ininto the body.
 9. Copy **Tags** into Tags.
-10. Choose the audience: everyone, monthly supporters or specific membership tiers.
-11. Click **Publish**, or schedule the post or save it as a draft.
+10. Audience: everyone, monthly supporters or specific membership tiers.
+11. Click **Publish**, schedule, or save a draft.
 12. Confirm **I posted it** in NEFORUM.
 
 ### Limits
