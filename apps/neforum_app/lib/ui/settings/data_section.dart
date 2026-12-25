@@ -107,6 +107,7 @@ class _DataSettingsSectionState extends ConsumerState<DataSettingsSection> {
           emojiRecents: const [],
           emojiSkinTone: 0,
           characterFavourites: const [],
+          savedText: const [],
           defaultPlacements: const {},
         ));
     await s.refreshMediaHost();

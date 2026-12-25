@@ -6,6 +6,7 @@ import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
 import '../../state/composer.dart';
 import '../../state/providers.dart';
+import '../../state/saved_text.dart';
 import '../../state/settings.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -22,6 +23,7 @@ import 'media_tray.dart';
 import 'paragraph_media_sheet.dart';
 import 'poll_sheet.dart';
 import 'rich_text.dart';
+import 'saved_text.dart';
 import 'track_details_sheet.dart';
 
 /// 1.4.3: thread media. Whether the composer gives every part of the post
@@ -793,6 +795,7 @@ class _Toolbar extends ConsumerWidget {
               ToolButton(icon: Icons.description_outlined, tooltip: 'Make a thread from a document (PDF, Word, EPUB, Markdown, text, web page)', onPressed: onDocument, size: s),
               ToolButton(icon: Icons.link_rounded, tooltip: 'Add a link', onPressed: onLink, active: c.link != null, size: s),
               ToolButton(icon: Icons.tag_rounded, tooltip: 'Hashtags', onPressed: onTags, active: c.tags.isNotEmpty, size: s),
+              SavedTextButton(size: s),
               if (onCw != null) ToolButton(icon: Icons.warning_amber_rounded, tooltip: 'Content warning', onPressed: onCw, active: cwActive, size: s),
               if (onTitle != null) ToolButton(icon: Icons.title_rounded, tooltip: 'Title', onPressed: onTitle, active: titleActive, size: s),
               if (onPoll != null) ToolButton(icon: Icons.poll_outlined, tooltip: pollTooltip, onPressed: onPoll, active: pollActive, size: s),
@@ -1028,15 +1031,15 @@ class _LinkDialogState extends State<_LinkDialog> {
   }
 }
 
-class _TagsDialog extends StatefulWidget {
+class _TagsDialog extends ConsumerStatefulWidget {
   const _TagsDialog({required this.initial});
   final List<String> initial;
 
   @override
-  State<_TagsDialog> createState() => _TagsDialogState();
+  ConsumerState<_TagsDialog> createState() => _TagsDialogState();
 }
 
-class _TagsDialogState extends State<_TagsDialog> {
+class _TagsDialogState extends ConsumerState<_TagsDialog> {
   late final List<String> _tags = [...widget.initial];
   final _c = TextEditingController();
 
@@ -1090,6 +1093,7 @@ class _TagsDialogState extends State<_TagsDialog> {
                   deleteIconColor: nf.textMuted,
                 ),
             ]),
+          ..._savedHashtagGroups(context),
         ]),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(Space.xxl, 0, Space.xxl, Space.xl),
@@ -1104,5 +1108,25 @@ class _TagsDialogState extends State<_TagsDialog> {
         ),
       ],
     );
+  }
+
+  List<Widget> _savedHashtagGroups(BuildContext context) {
+    final groups = [for (final s in ref.watch(settingsProvider).savedText) if (s.kind == SavedTextKind.hashtags) s];
+    if (groups.isEmpty) return const [];
+    return [
+      const SizedBox(height: Space.md),
+      Wrap(spacing: Space.xs + 2, runSpacing: Space.xs + 2, children: [
+        for (final g in groups)
+          ActionChip(
+            label: Text(g.name),
+            onPressed: () => setState(() {
+              final next = mergeHashtags(_tags, g.text);
+              _tags
+                ..clear()
+                ..addAll(next);
+            }),
+          ),
+      ]),
+    ];
   }
 }

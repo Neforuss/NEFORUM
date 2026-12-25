@@ -44,6 +44,9 @@ class EmojiTargets {
   /// route, else its default field, else its first. Null with no field there.
   static EmojiTargetField? resolve(ModalRoute<dynamic>? route) => _resolve(route)?.widget;
 
+  /// Puts the cursor back in the field [resolve] would write to.
+  static void refocus(ModalRoute<dynamic>? route) => _resolve(route)?._refocus();
+
   static _EmojiTargetFieldState? _resolve(ModalRoute<dynamic>? route) {
     final here = _fields.where((f) => f._route == route).toList();
     if (here.isEmpty) return null;

@@ -7,6 +7,7 @@ import '../media/text_card.dart';
 import '../platform/update_check.dart';
 import '../theme/tokens.dart';
 import '../theme/zoom.dart';
+import 'saved_text.dart';
 
 /// Networks whose terms explicitly forbid scripting their website: automatic
 /// hand-off posting stays off for them unless the user removes them from the
@@ -242,6 +243,7 @@ class AppSettings {
     this.publishingOrder = const [], // 1.4.3: publishing order
     this.defaultPlacements = const {}, // 1.4.3: story placement
     this.threadMediaLayout = ThreadMediaLayout.perPart, // 1.4.3: thread media
+    this.savedText = const [], // 1.5: saved text
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -342,6 +344,7 @@ class AppSettings {
         publishingOrder: [for (final id in j['publishingOrder'] as List? ?? const []) if (id is String) id], // 1.4.3: publishing order
         defaultPlacements: validDefaultPlacements(j['defaultPlacements']), // 1.4.3: story placement
         threadMediaLayout: ThreadMediaLayout.values.asNameMap()[j['threadMediaLayout']] ?? ThreadMediaLayout.perPart, // 1.4.3: thread media
+        savedText: savedTextFromJson(j['savedText']), // 1.5: saved text
       );
 
   final ThemeMode themeMode;
@@ -681,6 +684,9 @@ class AppSettings {
   /// one tray for the whole post.
   final ThreadMediaLayout threadMediaLayout;
 
+  /// 1.5: phrases, links and hashtag groups kept on the device and synced.
+  final List<SavedText> savedText;
+
   ResolverOptions get resolverOptions => ResolverOptions(
         overflow: overflow,
         threadNumbering: threadNumbering,
@@ -792,8 +798,10 @@ class AppSettings {
     List<String>? publishingOrder, // 1.4.3: publishing order
     Map<String, String>? defaultPlacements, // 1.4.3: story placement
     ThreadMediaLayout? threadMediaLayout, // 1.4.3: thread media
+    List<SavedText>? savedText, // 1.5: saved text
   }) =>
       AppSettings(
+        savedText: savedText ?? this.savedText, // 1.5: saved text
         textCardShape: textCardShape ?? this.textCardShape, // 1.4.3: cards
         textCardLayout: textCardLayout ?? this.textCardLayout, // 1.4.3: cards
         themeMode: themeMode ?? this.themeMode,
@@ -987,6 +995,7 @@ class AppSettings {
         'publishingOrder': publishingOrder, // 1.4.3: publishing order
         if (defaultPlacements.isNotEmpty) 'defaultPlacements': defaultPlacements, // 1.4.3: story placement
         'threadMediaLayout': threadMediaLayout.name, // 1.4.3: thread media
+        if (savedText.isNotEmpty) 'savedText': [for (final s in savedText) s.toJson()], // 1.5: saved text
       };
 }
 
