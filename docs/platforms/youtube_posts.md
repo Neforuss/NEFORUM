@@ -61,7 +61,7 @@ Phones always require manual posting. Automatic clicks in a paired Windows, macO
 - https://developers.google.com/youtube/v3/docs
 - https://developers.google.com/youtube/v3/revision_history
 
-## A post with words only (1.4.1)
+### A post with words only (1.4.1)
 
 YouTube Posts takes the words alone or with an image, so a post with words and no photo can go either way:
 
