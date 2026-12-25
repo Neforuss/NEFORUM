@@ -61,8 +61,10 @@ String mediaCountLabel(List<MediaAttachment> media) {
 /// network's preview: each with its number and its photos and videos, so
 /// the split is seen before anything goes out.
 class _SeriesPreview extends StatelessWidget {
-  const _SeriesPreview({super.key, required this.preview, required this.variant, required this.platform});
-  final TargetPreview preview;
+  const _SeriesPreview({super.key, this.preview, required this.variant, required this.platform});
+
+  /// The composer's preview, whose photos show their text; null for a saved post.
+  final TargetPreview? preview;
   final PostVariant variant;
   final PlatformDescriptor platform;
 
@@ -321,7 +323,7 @@ class _Microblog extends StatelessWidget {
                     _TextCardPreview(p: p, placeholder: card),
                   ] else if (v.mediaOfPart(i).isNotEmpty) ...[
                     const SizedBox(height: Space.sm + 2),
-                    MediaGrid(media: v.mediaOfPart(i), preview: p),
+                    MediaGrid(media: v.mediaOfPart(i), preview: saved ? null : p),
                   ],
                   if (i == 0 && v.mediaOfPart(0).isEmpty && v.link != null) ...[
                     const SizedBox(height: Space.sm + 2),
@@ -1765,7 +1767,7 @@ class _Forum extends StatelessWidget {
         _TextCardPreview(p: p, placeholder: card),
       ] else if (v.media.isNotEmpty) ...[
         const SizedBox(height: Space.sm),
-        MediaGrid(media: v.media, preview: p),
+        MediaGrid(media: v.media, preview: saved ? null : p),
       ] else if (v.link != null) ...[
         const SizedBox(height: Space.sm),
         _LinkCard(url: v.link!),
@@ -1810,7 +1812,7 @@ class _Chat extends StatelessWidget {
               _TextCardPreview(p: p, placeholder: card),
             ] else if (v.media.isNotEmpty) ...[
               const SizedBox(height: Space.sm),
-              MediaGrid(media: v.media, preview: p, maxHeight: 220),
+              MediaGrid(media: v.media, preview: saved ? null : p, maxHeight: 220),
             ],
             const SizedBox(height: Space.xs),
             _PostText(v.isThread ? v.threadParts.join('\n\n') : v.text, empty: v.media.isEmpty),
@@ -1840,7 +1842,7 @@ class _Blog extends StatelessWidget {
         const SizedBox(height: Space.md),
       ] else if (v.media.isNotEmpty) ...[
         Consumer(builder: (context, ref, _) {
-          final on = wordsOnPreview(ref, p)[v.media.first.id];
+          final on = saved ? null : wordsOnPreview(ref, p)[v.media.first.id];
           return LayoutBuilder(
             builder: (context, c) => on == null
                 ? MediaThumb(v.media.first, size: c.maxWidth / 2.2, aspect: 2.2, radius: Radii.rMd)

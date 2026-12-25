@@ -13,6 +13,8 @@ import 'package:neforum_app/state/services.dart';
 import 'package:neforum_app/ui/root.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
+import 'photo_editor_support.dart' show loadFonts;
+
 class _MemoryStorage implements AppStorage {
   final Map<String, Object> _json = {'settings.json': <String, Object>{'themeMode': 'light'}};
   @override
@@ -34,6 +36,9 @@ class _MemoryStorage implements AppStorage {
 }
 
 void main() {
+  // The test font's square letters are far wider than the app's own.
+  setUpAll(loadFonts);
+
   Future<ProviderContainer> start(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
@@ -80,7 +85,10 @@ void main() {
     c.read(composerProvider.notifier).setText('Half written');
     await share(tester, c, 'Shared words');
     await tester.tap(find.text('Start a new post'));
-    await settle(tester);
+    // Saving the draft draws its cards, in real time: slower on a busy computer.
+    for (var i = 0; i < 100 && c.read(composerProvider).text != 'Shared words'; i++) {
+      await settle(tester);
+    }
     expect(c.read(composerProvider).text, 'Shared words');
     expect(c.read(draftPostsProvider).map((p) => p.text), contains('Half written'));
     await stop(tester);

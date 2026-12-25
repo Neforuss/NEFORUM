@@ -5,6 +5,7 @@ import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
 import '../../brand/platform_brand.dart';
 import '../../state/providers.dart';
+import '../../theme/backdrop.dart';
 import '../../theme/selection_theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/badges.dart';
@@ -50,7 +51,11 @@ class CalendarMonth extends StatelessWidget {
               icon: const Icon(Icons.chevron_left),
               onPressed: () => onMonth(DateTime(month.year, month.month - 1)),
             ),
-            TextButton(onPressed: () => onMonth(today), child: const Text('Today')),
+            TextButton(
+              onPressed: () => onMonth(today),
+              style: TextButton.styleFrom(foregroundColor: legibleOverBackdrop(nf.accent, nf)),
+              child: const Text('Today'),
+            ),
             IconButton(tooltip: 'Next month', icon: const Icon(Icons.chevron_right), onPressed: () => onMonth(DateTime(month.year, month.month + 1))),
           ],
         ),
@@ -103,12 +108,14 @@ class _CalendarDay extends StatelessWidget {
   Widget build(BuildContext context) {
     final nf = context.nf;
     final compact = context.isCompact;
+    // Some accents are too dim for small numbers on a dark card.
+    final accent = legibleOverBackdrop(nf.accent, nf);
     final fg = selected
         ? nf.onSelectedFill
         : date.isBefore(today)
         ? nf.textMuted
         : date == today
-        ? nf.accent
+        ? accent
         : nf.text;
     Widget cell(bool over) => Material(
       color: over
@@ -144,7 +151,7 @@ class _CalendarDay extends StatelessWidget {
                   Text(
                     '${entries.length}',
                     textAlign: TextAlign.center,
-                    style: context.text.labelSmall?.copyWith(color: selected || date.isBefore(today) ? fg : nf.accent),
+                    style: context.text.labelSmall?.copyWith(color: selected || date.isBefore(today) ? fg : accent),
                   )
                 else if (!compact) ...[
                   for (final entry in entries.take(2)) _MonthPost(entry),

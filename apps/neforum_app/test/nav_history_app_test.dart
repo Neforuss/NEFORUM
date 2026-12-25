@@ -358,7 +358,10 @@ void main() {
         await tester.enterText(fields.at(i), 'value$i');
       }
       await tester.pump();
-      await tester.tap(find.descendant(of: find.byType(ConnectForm), matching: find.byType(PrimaryAction)));
+      final connect = find.descendant(of: find.byType(ConnectForm), matching: find.byType(PrimaryAction));
+      await tester.ensureVisible(connect); // below the guide's text and its copy buttons
+      await tester.pump();
+      await tester.tap(connect);
       await tester.pump();
     }
 

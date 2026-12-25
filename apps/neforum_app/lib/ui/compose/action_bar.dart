@@ -123,8 +123,11 @@ class ComposerActionBar extends ConsumerWidget {
           // The composer column can be narrow on a wide window (previews take
           // the rest), so adapt to the bar's own width.
           : LayoutBuilder(builder: (context, box) {
-              // A schedule adds a date chip and a longer button label.
-              if (box.maxWidth < (when == null ? 460 : 780)) {
+              // A schedule adds a date chip and a longer button label; larger
+              // text needs the room sooner.
+              // Measured at the labels' size: Android enlarges small text most.
+              final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              if (box.maxWidth < (when == null ? 460 : 780) * textScale) {
                 return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                   ?hideKeyboard,
                   IconButton(onPressed: busy ? null : onSaveDraft, tooltip: 'Save draft', icon: const Icon(Icons.save_outlined)),

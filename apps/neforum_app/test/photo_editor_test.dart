@@ -31,17 +31,17 @@ void main() {
   /// The composer with [photos] photos (600 x 750, so every network takes them
   /// as they are) for [platforms], and the caption 'The caption'.
   Future<(AppServices, ProviderContainer, List<MediaAttachment>)> compose(WidgetTester tester,
-      {int photos = 3, List<String> platforms = const ['x'], Size size = const Size(1440, 900), List<String> remembered = const []}) async {
-    final (s, c) = await bootApp(tester, size: size);
+      {int photos = 3, List<String> platforms = const ['x'], Size size = const Size(1440, 900), List<String> remembered = const [], List<ConnectedAccount> accounts = const []}) async {
+    final (s, c) = await bootApp(tester, size: size, accounts: accounts);
     c.read(settingsProvider.notifier).update((x) => x.copyWith(captionPhotoPlatforms: remembered, fillFramePlatforms: const []));
     c.read(routerProvider).go('/compose');
     await settle(tester);
     final media = [
       for (var i = 0; i < photos; i++) (await tester.runAsync(() => s.media.importBytes(greyPhoto(600, 750), fileName: 'p$i.jpg')))!,
     ];
-    final accounts = c.read(accountListProvider);
+    final connected = c.read(accountListProvider);
     c.read(composerProvider.notifier)
-      ..selectAccounts([for (final p in platforms) accounts.firstWhere((a) => a.platformId == p).id])
+      ..selectAccounts([for (final p in platforms) connected.firstWhere((a) => a.platformId == p).id])
       ..prefill('The caption')
       ..addMedia(media);
     await settle(tester);
@@ -339,8 +339,38 @@ void main() {
     }
   });
 
+  // The saved files already have their text; the open draft's belongs to another post.
+  testWidgets('a saved post\'s preview never gets the text of the open draft', (tester) async {
+    const platforms = ['x', 'telegram', 'reddit', 'wordpress'];
+    // The demo has no blog.
+    final blog = ConnectedAccount(id: 'blog', platformId: 'wordpress', tier: PlatformTier.openApi, displayName: 'Blog', createdAt: DateTime.now());
+    final (_, c, media) = await compose(tester, photos: 2, platforms: platforms, accounts: [blog]);
+    c.read(composerProvider.notifier).setPhotoTexts(
+      {for (final m in media) m.id: const PhotoText(words: 'On the photo')},
+      networks: {for (final p in platforms) p: true},
+    );
+    await settle(tester);
+    final previews = c.read(composerPreviewsProvider);
+    expect({for (final p in previews) p.descriptor.id}, platforms.toSet());
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    for (final p in previews) {
+      Future<int> photosWithText(Widget card) async {
+        navigator.push(MaterialPageRoute<void>(builder: (_) => Material(child: SingleChildScrollView(child: card))));
+        await settle(tester);
+        final n = tester.widgetList(find.descendant(of: find.byWidget(card), matching: find.byType(PhotoWithText))).length;
+        navigator.pop();
+        await settle(tester);
+        return n;
+      }
+
+      expect(await photosWithText(PreviewCard(preview: p, onCustomize: () {})), greaterThan(0), reason: '${p.descriptor.id} in the composer');
+      expect(await photosWithText(SavedPreviewCard(preview: p)), 0, reason: '${p.descriptor.id} saved');
+    }
+    await finish(tester);
+  });
+
   testWidgets('photos are decoded at the size they are shown at', (tester) async {
-    late int small, wide, whole;
+    late int? small, wide, whole;
     await tester.pumpWidget(MediaQuery(
       data: const MediaQueryData(devicePixelRatio: 2),
       child: Builder(builder: (context) {
