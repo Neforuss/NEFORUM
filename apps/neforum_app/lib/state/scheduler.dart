@@ -115,7 +115,7 @@ class AppScheduler {
       final out = <Post>[];
       for (final p in due) {
         // With cloud sync, the device the post was scheduled on publishes it.
-        if (!await _s.cloudSync.mayPublish(p)) continue;
+        if (!await _s.cloudSync.mayPublish(p) || !await stillDue(_s.posts, p, DateTime.now())) continue;
         final active = ref.read(activePublishingProvider.notifier);
         final signal = CancellationSignal();
         active.begin(p.id, signal);
@@ -411,12 +411,19 @@ Future<int> runBackgroundPublish(AppServices s, {ShowNotification? show}) async 
   return due;
 }
 
+/// A cloud claim may have waited while another device changed the schedule.
+Future<bool> stillDue(PostRepository posts, Post candidate, DateTime now) async {
+  final current = await posts.get(candidate.id);
+  final at = current?.scheduledAt;
+  return current?.status == PostStatus.scheduled && at != null && !at.isAfter(now);
+}
+
 /// Publishes all due posts without UI (WorkManager / iOS background task).
 /// Finished posts are deleted right away when the setting keeps nothing.
 Future<int> publishDueHeadless(AppServices s) async {
   final due = await s.posts.due(DateTime.now());
   for (final p in due) {
-    if (!await s.cloudSync.mayPublish(p)) continue;
+    if (!await s.cloudSync.mayPublish(p) || !await stillDue(s.posts, p, DateTime.now())) continue;
     final Post done;
     try {
       await fitPhotosOfSavedPost(s, p.id);

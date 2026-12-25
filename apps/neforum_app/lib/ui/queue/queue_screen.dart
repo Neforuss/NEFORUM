@@ -8,6 +8,7 @@ import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
 import '../../platform/env.dart';
 import '../../state/composer.dart';
+import '../../state/posting_slots.dart';
 import '../../state/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/buttons.dart';
@@ -65,7 +66,8 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     _timer = null;
   }
 
-  Future<void> _startDay(DateTime day) async {
+  /// Starts a post on [day], at [at] or the day's first free slot, else 9:00.
+  Future<void> _startDay(DateTime day, {DateTime? at}) async {
     if (_starting) return;
     _starting = true;
     try {
@@ -93,13 +95,59 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
       }
       ref.read(composerProvider.notifier)
         ..reset()
-        ..setSchedule(DateTime(day.year, day.month, day.day, 9));
+        ..setSchedule(at ?? _freeSlots(day).firstOrNull ?? DateTime(day.year, day.month, day.day, 9));
       context.go(AppSection.compose.path);
     } on Object {
       if (mounted) showToast(context, 'Could not start a new post');
     } finally {
       _starting = false;
     }
+  }
+
+  List<DateTime> _freeSlots(DateTime day) => freeSlotsOn(
+        day,
+        parsePostingSlots(ref.read(settingsProvider).postingSlots),
+        takenMinutes(ref.read(postListProvider)),
+        DateTime.now(),
+      );
+
+  /// A post dropped on [day] keeps its time of day; every network still to go
+  /// moves by the same number of days.
+  Future<void> _move(CalendarEntry entry, DateTime day) async {
+    final post = entry.post;
+    final from = post.scheduledAt;
+    if (from == null) return;
+    final actions = ref.read(postActionsProvider);
+    final Post? moved;
+    try {
+      moved = await reschedulePost(context, ref, post, onOtherDay(from, dayOf(entry.time), day));
+    } on Object catch (e) {
+      debugPrint('Could not move ${post.id}: $e');
+      if (mounted) showToast(context, 'Could not move this post', icon: Icons.error_outline_rounded);
+      return;
+    }
+    if (moved == null || !mounted) return;
+    final now = moved;
+    showToast(
+      context,
+      // The dropped card's own time: with a time per network the post's is the first of them.
+      'Moved to ${TimeFormatting.from(ref.read(settingsProvider), context).scheduled(onOtherDay(entry.time, dayOf(entry.time), day))}',
+      icon: Icons.event_available_rounded,
+      actionLabel: 'Undo',
+      onAction: () async {
+        try {
+          // The toast outlives this page: Undo works from the next one too.
+          if (!mounted) {
+            await actions.reschedule(now, from);
+          } else {
+            await guardHeldCopies(context, () => actions.reschedule(now, from));
+          }
+        } on Object catch (e) {
+          debugPrint('Could not move ${post.id} back: $e');
+          if (mounted) showToast(context, 'Could not move this post', icon: Icons.error_outline_rounded);
+        }
+      },
+    );
   }
 
   void _select(DateTime date) {
@@ -120,10 +168,13 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     final selected = _selectedDay;
     final dates = days.keys.where((d) => selected == null ? days[d]!.any((e) => e.post.status == PostStatus.scheduled) : d == selected).toList()
       ..sort();
+    ref.watch(settingsProvider.select((s) => s.postingSlots));
+    final free = selected == null ? const <DateTime>[] : _freeSlots(selected);
     final calendar = CalendarMonth(
       month: _month,
       selected: selected,
       days: days,
+      onMove: _move,
       // Another month shows its days; only Today also picks one.
       onMonth: (date) => date == today
           ? _select(date)
@@ -168,6 +219,15 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
           for (final entry in days[date]!)
             if (selected != null || entry.post.status == PostStatus.scheduled) _row(entry),
         ],
+        if (free.isNotEmpty)
+          Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
+            for (final at in free)
+              OutlinedButton.icon(
+                onPressed: () => _startDay(selected!, at: at),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(TimeFormatting.of(context, ref).clock(at)),
+              ),
+          ]),
       ],
     );
     void newPost() {
