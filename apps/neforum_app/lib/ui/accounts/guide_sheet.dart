@@ -47,7 +47,7 @@ class GuideSheet extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(Space.xxl, Space.xl, Space.md, Space.md),
         child: Row(children: [
           if (platformGuide) ...[PlatformTile(platformId, size: 36), const SizedBox(width: Space.md)],
-          Expanded(child: Text(platformGuide ? '$name setup guide' : 'Guide', style: context.text.headlineSmall)),
+          Expanded(child: SelectionArea(child: Text(platformGuide ? '$name setup guide' : 'Guide', style: context.text.headlineSmall))),
           IconButton(onPressed: () => Navigator.pop(context), tooltip: 'Close', icon: const Icon(Icons.close_rounded)),
         ]),
       ),
@@ -248,7 +248,7 @@ class _GuideBodyState extends State<GuideBody> {
     if (!_sections[i].open && !_expanded.contains(i)) setState(() => _expanded.add(i));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = _keys[i].currentContext;
-      if (target != null && target.mounted) Scrollable.ensureVisible(target, duration: Motion.medium, curve: Motion.standard);
+      if (target != null && target.mounted) Scrollable.ensureVisible(target, duration: context.motion(Motion.medium), curve: Motion.standard);
     });
   }
 
@@ -280,8 +280,7 @@ class _GuideBodyState extends State<GuideBody> {
                 ),
             if (panels.isNotEmpty) ...[
               const SizedBox(height: Space.xxl),
-              SelectionContainer.disabled(
-                child: Row(children: [
+                Row(children: [
                   Expanded(child: Text('Details', style: context.text.titleMedium)),
                   TextButton.icon(
                     onPressed: _toggleAll,
@@ -289,7 +288,6 @@ class _GuideBodyState extends State<GuideBody> {
                     label: Text(allExpanded ? 'Hide all details' : 'Show all details'),
                   ),
                 ]),
-              ),
               const SizedBox(height: Space.sm),
               for (final i in panels)
                 Padding(
@@ -329,8 +327,7 @@ class _GuidePanel extends StatelessWidget {
       child: ClipRRect(
         borderRadius: Radii.rMd,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SelectionContainer.disabled(
-            child: Semantics(
+            Semantics(
               button: true,
               expanded: expanded,
               child: InkWell(
@@ -341,7 +338,7 @@ class _GuidePanel extends StatelessWidget {
                     Expanded(child: Text(title, style: context.text.titleSmall)),
                     AnimatedRotation(
                       turns: expanded ? 0.5 : 0,
-                      duration: Motion.medium,
+                      duration: context.motion(Motion.medium),
                       curve: Motion.standard,
                       child: Icon(Icons.expand_more_rounded, color: nf.textMuted),
                     ),
@@ -349,9 +346,8 @@ class _GuidePanel extends StatelessWidget {
                 ),
               ),
             ),
-          ),
           AnimatedSize(
-            duration: Motion.medium,
+            duration: context.motion(Motion.medium),
             curve: Motion.standard,
             alignment: Alignment.topCenter,
             child: expanded

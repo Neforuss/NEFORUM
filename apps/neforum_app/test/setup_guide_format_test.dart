@@ -71,7 +71,11 @@ void main() {
         problems.add('${adapter.id}: assets/docs/${adapter.id}.md is missing (run dart run tool/sync_docs.dart)');
         continue;
       }
-      for (final p in layoutProblems(guide.readAsStringSync())) {
+      final markdown = guide.readAsStringSync();
+      expect(RegExp(r'^## .+', multiLine: true).allMatches(markdown).map((m) => m[0]!.trim()),
+          ['## Steps', '## More help'], reason: adapter.id);
+      expect(markdown.split('## More help').first.split(RegExp(r'\s+')).length, lessThan(400), reason: adapter.id);
+      for (final p in layoutProblems(markdown)) {
         problems.add('${adapter.id}: $p');
       }
     }
