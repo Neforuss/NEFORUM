@@ -8,7 +8,7 @@
 // against the SHA-256 pinned below, and stops when one differs. It also copies
 // Blocks.txt and UnicodeData.txt to test/fixtures/unicode, where
 // test/characters/character_catalog_gate_test.dart reads them back and holds
-// the JSON to them. README.md ("Character catalog") says how to move to a new
+// the JSON to them. docs/building.md ("Character catalog") says how to move to a new
 // Unicode version.
 //
 // Nothing here is typed from memory: block ranges come from Blocks.txt, names
@@ -43,7 +43,7 @@ const String _ucd = 'https://www.unicode.org/Public/$kUnicodeVersion/ucd';
 const String _cldr = 'https://raw.githubusercontent.com/unicode-org/cldr-json/$kCldrVersion/cldr-json';
 
 /// Every file the catalog is made from. An empty hash prints the file's hash
-/// and goes on: that is how a new version gets pinned (see README.md).
+/// and goes on: that is how a new version gets pinned (see docs/building.md).
 const List<PinnedSource> kSources = [
   PinnedSource('Blocks.txt', '$_ucd/Blocks.txt', 'a58f8d322f3c5e254f9f97b1cbf76a454a7e02de6ac35619a5e4f27aaabfd553', version: kUnicodeVersion),
   PinnedSource('UnicodeData.txt', '$_ucd/UnicodeData.txt', '0736451de439ae7baf1425136617da495e09ee5afbe6e394374db7009ea08950', version: kUnicodeVersion),
@@ -598,7 +598,7 @@ Future<({String text, String sha256})> _fetch(PinnedSource s, Directory cache) a
   if (s.sha256.isEmpty) {
     stdout.writeln('PIN ${s.name}: $hash');
   } else if (hash != s.sha256) {
-    throw StateError('${s.name} does not match its pinned SHA-256 (got $hash). Delete ${file.path} to download it again, or pin the new file (README.md).');
+    throw StateError('${s.name} does not match its pinned SHA-256 (got $hash). Delete ${file.path} to download it again, or pin the new file (docs/building.md).');
   }
   return (text: utf8.decode(bytes), sha256: hash);
 }
