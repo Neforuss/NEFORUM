@@ -310,10 +310,10 @@ test('Locals: Publish is its own button, typed text, the recipe\'s attach alone,
   assert.equal(localsPage({ closed: true }).recipes.locals.busy(), false, 'no post open');
 });
 
-test('manifests: version 1.1.6 in both, the same pages, art sites, YouTube Studio, Parler and Locals included', () => {
+test('manifests: version 1.1.7 in both, the same pages, art sites, YouTube Studio, Parler and Locals included', () => {
   const chrome = manifest('chrome');
   const firefox = manifest('firefox');
-  assert.equal(chrome.version, '1.1.6');
+  assert.equal(chrome.version, '1.1.7');
   assert.equal(firefox.version, chrome.version);
   assert.deepEqual(firefox.content_scripts, chrome.content_scripts);
   assert.ok(chrome.description.length <= 132, 'the Chrome Web Store limit');
