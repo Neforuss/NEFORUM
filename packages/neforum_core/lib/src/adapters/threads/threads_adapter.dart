@@ -305,6 +305,7 @@ Images and videos cannot be prefilled on the web; on a phone they go through the
     try {
       short = await client.exchangeCode(ctx.http, code: code, redirectUri: redirect, now: now);
     } on OAuthException catch (e) {
+      if (threadsSaysNotEligible('${e.error}. ${e.description}')) throw const ConnectException(threadsEligibilityMessage);
       throw ConnectException('Threads refused the sign-in code (${e.description ?? e.error ?? e.message}). '
           'Check the app ID/secret and that the redirect URI matches exactly, then try again with a fresh code.');
     }
@@ -315,9 +316,9 @@ Images and videos cannot be prefilled on the web; on a phone they go through the
           clientSecret: appSecret, shortLivedToken: short.accessToken, now: now);
       me = await ThreadsApi(ctx.http, long.accessToken, delay: _delay, log: ctx.log).me();
     } on HttpFailure catch (f) {
-      throw ConnectException('Threads did not accept the token: ${threadsErrorFrom(f).message}');
+      throw _tokenRefused(threadsErrorFrom(f));
     } on AdapterException catch (e) {
-      throw ConnectException('Threads did not accept the token: ${e.error.message}');
+      throw _tokenRefused(e.error);
     }
 
     return ConnectResult(
@@ -335,6 +336,12 @@ Images and videos cannot be prefilled on the web; on a phone they go through the
     );
   }
 
+  /// A token Meta refused while connecting. A profile that is not eligible is
+  /// told only that: another token would be refused too.
+  static ConnectException _tokenRefused(PublishError e, {String advice = '', String? field}) => isThreadsEligibilityError(e)
+      ? const ConnectException(threadsEligibilityMessage)
+      : ConnectException('Threads did not accept the token: ${e.message}$advice', field: field);
+
   /// Connects with a token the user generated in the App Dashboard. Checks it
   /// with `GET /me`, reads its lifetime and permissions from `debug_token`
   /// when Meta answers, and swaps a 1-hour token for a 60-day one
@@ -347,8 +354,7 @@ Images and videos cannot be prefilled on the web; on a phone they go through the
     try {
       me = await ThreadsApi(ctx.http, token, delay: _delay, log: ctx.log).me();
     } on AdapterException catch (e) {
-      throw ConnectException('Threads did not accept the token: ${e.error.message}. Generate a new one and paste '
-          'all of it.', field: fieldAccessToken);
+      throw _tokenRefused(e.error, advice: '. Generate a new one and paste all of it.', field: fieldAccessToken);
     }
     final info = await ThreadsApi.debugToken(ctx.http, token, log: ctx.log);
     if (info != null && !info.isValid) {
@@ -379,8 +385,10 @@ Images and videos cannot be prefilled on the web; on a phone they go through the
         issuedAt = now;
       } on HttpFailure catch (f) {
         if (shortLived) {
+          final err = threadsErrorFrom(f);
+          if (isThreadsEligibilityError(err)) throw _tokenRefused(err);
           throw ConnectException('Threads would not swap the token for a 60-day one '
-              '(${threadsErrorFrom(f).message}). Check the Threads app secret.', field: secretAppSecret);
+              '(${err.message}). Check the Threads app secret.', field: secretAppSecret);
         }
         ctx.log.debug('Threads kept the pasted token as is: ${threadsErrorFrom(f).message}');
       } on AdapterException catch (e) {
@@ -447,6 +455,10 @@ Images and videos cannot be prefilled on the web; on a phone they go through the
     if (q.isEmpty && back.fragment.isNotEmpty) q.addAll(Uri.splitQueryString(back.fragment));
     final error = q['error'];
     if (error != null) {
+      // First: Meta may call it a declined sign-in as well.
+      if (threadsSaysNotEligible('$error. ${q['error_reason']}. ${q['error_description']}')) {
+        throw const ConnectException(threadsEligibilityMessage);
+      }
       if (error == 'access_denied') throw const AuthCancelled('You declined access on Threads');
       throw ConnectException('Threads refused the sign-in: ${q['error_description'] ?? q['error_reason'] ?? error}');
     }
