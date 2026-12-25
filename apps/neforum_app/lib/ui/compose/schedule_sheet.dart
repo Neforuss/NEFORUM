@@ -9,6 +9,7 @@ import '../../platform/env.dart';
 import '../../state/account_connection.dart';
 import '../../state/automatic_handoff.dart';
 import '../../state/composer.dart';
+import '../../state/posting_slots.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
@@ -17,6 +18,7 @@ import '../../widgets/buttons.dart';
 import '../../widgets/surfaces.dart';
 import '../activity/time_format.dart';
 import '../shell/notification_prompt.dart';
+import 'posting_slots_dialog.dart';
 import 'schedule_notes.dart';
 
 /// What the schedule sheet takes from the device. Replaced in tests: the clock,
@@ -504,6 +506,38 @@ class _ScheduleSheetState extends ConsumerState<ScheduleSheet> {
     // The clock has no such time on that day: the post goes at the real one.
     final moved = _exact == null && (picked.hour != _time.hour || picked.minute != _time.minute);
 
+    // 1.5: the first of the person's own times nothing goes out at yet.
+    final slots = parsePostingSlots(settings.postingSlots);
+    final slot = nextFreeSlot(
+      slots,
+      takenMinutes(ref.watch(postListProvider), exceptId: widget.post?.id ?? composing?.editingPostId),
+      now,
+      zone: _env.zone,
+    );
+    final slotCard = NfCard(
+      key: const ValueKey('next-free-slot'),
+      padding: const EdgeInsets.all(Space.md),
+      selected: slot != null && picked == slot,
+      onTap: slot == null
+          ? () => showPostingSlots(context)
+          : () => setState(() {
+                _refused = false;
+                _setMoment(slot);
+              }),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(right: Space.lg), child: Text(slot == null ? 'Time slots' : 'Next free slot', style: context.text.labelLarge)),
+        const SizedBox(height: 2),
+        Text(
+          slot != null
+              ? '${DateFormat.MMMEd().format(slot)}, ${format.clock(slot)}'
+              : slots.isEmpty
+                  ? 'Set your usual times'
+                  : 'All taken',
+          style: context.text.bodySmall,
+        ),
+      ]),
+    );
+
     final randomCard = NfCard(
       padding: const EdgeInsets.all(Space.md),
       onTap: () {
@@ -609,9 +643,15 @@ class _ScheduleSheetState extends ConsumerState<ScheduleSheet> {
                         ]),
                       ),
                     ),
+                  SizedBox(width: width, child: slotCard),
                   SizedBox(width: width, child: randomCard),
                 ]);
               }),
+              if (slots.isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(onPressed: () => showPostingSlots(context), child: const Text('Edit time slots')),
+                ),
               const SizedBox(height: Space.lg),
               NfWell(
                 padding: const EdgeInsets.all(Space.sm),
