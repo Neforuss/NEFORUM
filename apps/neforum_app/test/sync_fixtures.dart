@@ -12,6 +12,7 @@ import 'package:neforum_app/platform/update_check.dart';
 import 'package:neforum_app/state/cloud_sync.dart';
 import 'package:neforum_app/state/device_transfer.dart';
 import 'package:neforum_app/state/media_host_config.dart';
+import 'package:neforum_app/state/saved_text.dart';
 import 'package:neforum_app/state/settings.dart';
 import 'package:neforum_app/theme/tokens.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -188,6 +189,7 @@ AppSettings populatedSettings() => AppSettings(
       publishingOrder: const ['acct-2', 'acct-1'], // 1.4.3
       defaultPlacements: const {'acct-1': 'feedAndStory', 'acct-2': 'story'}, // 1.4.3
       threadMediaLayout: ThreadMediaLayout.singleTray, // 1.4.3: thread media
+      savedText: const [SavedText(id: 'st-1', name: 'Launch', text: 'Out now.', kind: SavedTextKind.phrase)],
     );
 
 /// A second setup, different from both the defaults and [populatedSettings]
