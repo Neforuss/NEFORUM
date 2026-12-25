@@ -23,7 +23,7 @@ Use a business account on Windows, macOS or Linux. Trial access creates private 
 8. In NEFORUM, open **Accounts > Add account > Pinterest > Your own API keys**.
 9. Fill in the form:
    - **App ID** and **App secret key**, both from the app's page at developers.pinterest.com. Click **Show key** to see the secret.
-   - **Board**: the name of the board your Pins should go to, for example `Summer Recipes`. You can also paste its id or the board's web address. You can leave it empty if you have only one board. 
+   - **Board**: the name of the board your Pins should go to, for example `Summer Recipes`. You can also paste its id or the board's web address. You can leave it empty if you have only one board.
    - **Access level of your app**: `trial` or `standard`, exactly as your app card shows it. With `standard`, Pins are public.
    - **Sandbox access token**: leave it empty to sign in through the browser. See *Steps: paste a sandbox token* for the other way.
    - **Redirect URI you registered**: keep `localhost`. Pick `127.0.0.1` only if your app already lists exactly `http://127.0.0.1:52771/callback`.
