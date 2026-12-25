@@ -17,6 +17,7 @@ import '../../platform/ui_bridge.dart';
 import '../../platform/update_check.dart';
 import '../../state/composer.dart';
 import '../../state/composer_draft.dart';
+import '../../state/incoming_share.dart';
 import '../../state/notification_state.dart';
 import '../../state/providers.dart';
 import '../../state/publish_run_keeper.dart';
@@ -32,6 +33,7 @@ import '../accounts/sign_in_banner.dart';
 import '../../widgets/layout.dart';
 import '../compose/open_in_composer.dart';
 import '../handoff/handoff_sheet.dart';
+import '../queue/post_menu.dart';
 import '../root.dart';
 import '../router.dart';
 import '../settings/sync_section.dart';
@@ -55,6 +57,8 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   StreamSubscription<NotificationIntent>? _intentSub;
+  bool _incomingFirstStartSettled = false;
+  bool _incomingFlushing = false;
   late final AppLifecycleListener _publishWindow;
 
   /// Back from the OS's settings (or anywhere): what the OS says now.
@@ -74,6 +78,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     UiBridge.instance = _ShellUiBridge();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(schedulerProvider).start();
+      unawaited(ref.read(incomingShareProvider.notifier).takePending());
       _intentSub = NotificationService.instance.intents.listen(_onIntent);
       final launch = NotificationService.instance.launchIntent;
       if (launch != null) {
@@ -97,6 +102,10 @@ class _AppShellState extends ConsumerState<AppShell> {
           }
         }
         if (mounted) await _askFirstStartQuestions();
+        if (mounted) {
+          _incomingFirstStartSettled = true;
+          unawaited(_flushIncoming());
+        }
       }());
       updates.start();
     });
@@ -133,8 +142,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         builder: (c) => AlertDialog(
           title: const Text('That was a copy of the sync file'),
           content: const Text(
-              'The app the file came from gave NEFORUM a copy, so changes could not go back to it. Open Settings > Sync > Set up, pick the '
-              'cloud app, and use Choose the sync file to select NEFORUM.neforumsync there instead.'),
+              'NEFORUM got a copy of that file, so changes could not go back to it. Open Settings > Sync > Set up, pick the cloud app and use Choose the sync file.'),
           actions: [FilledButton(onPressed: () => Navigator.of(c).pop(), child: const Text('OK'))],
         ),
       );
@@ -211,10 +219,79 @@ class _AppShellState extends ConsumerState<AppShell> {
     _go(AppSection.compose);
   }
 
+  Future<void> _flushIncoming() async {
+    if (!mounted || !_incomingFirstStartSettled || _incomingFlushing) return;
+    _incomingFlushing = true;
+    try {
+      final keeper = ref.read(composerDraftKeeperProvider);
+      if (keeper != null) await keeper.restoration;
+      if (!mounted) return;
+      while (mounted) {
+        final state = ref.read(incomingShareProvider);
+        if (state.queue.isEmpty) return;
+        final share = state.queue.first;
+        var choice = IncomingShareChoice.add;
+        final writing = ref.read(composerProvider);
+        if (!isComposerBlank(writing)) {
+          // Saving an open scheduled post as a draft would take it off the
+          // schedule, so it cannot make room for a new post.
+          final editing = writing.editingPostId;
+          final canStartNew = editing == null || ref.read(postByIdProvider(editing))?.status == PostStatus.draft;
+          final result = await showDialog<IncomingShareChoice>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              content: Text(canStartNew ? 'What should happen to this share?' : 'You are editing another post. Add this to it?'),
+              actions: [
+                if (!canStartNew) TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(IncomingShareChoice.add),
+                  child: const Text('Add to this post'),
+                ),
+                if (canStartNew)
+                  FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(IncomingShareChoice.startNew),
+                    child: const Text('Start a new post'),
+                  ),
+              ],
+            ),
+          );
+          if (!mounted) return;
+          if (result == null) {
+            unawaited(ref.read(incomingShareProvider.notifier).discard(share));
+            ref.read(incomingShareProvider.notifier).removeFirst();
+            continue;
+          }
+          choice = result;
+        }
+        if (choice == IncomingShareChoice.startNew) {
+          Post? saved;
+          try {
+            saved = await guardHeldCopies(context, ref.read(postActionsProvider).saveDraft);
+          } on Object catch (e) {
+            debugPrint('Could not save the draft before a share: $e');
+            if (mounted) showToast(context, 'Could not save your draft', icon: Icons.warning_amber_rounded);
+          }
+          if (!mounted) return;
+          if (saved == null) continue; // Ask again; nothing was replaced.
+        }
+        final skipped = await ref.read(incomingShareProvider.notifier).apply(share, choice);
+        if (!mounted) return;
+        ref.read(incomingShareProvider.notifier).removeFirst();
+        _go(AppSection.compose);
+        if (skipped.isNotEmpty) {
+          showToast(context, 'Skipped ${skipped.join(', ')}', icon: Icons.warning_amber_rounded);
+        }
+      }
+    } finally {
+      _incomingFlushing = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = context.width;
     final nf = context.nf;
+    ref.listen(incomingShareProvider, (_, _) => unawaited(_flushIncoming()));
     ref.listen(publishKeepAliveRefusedProvider, (_, _) => showToast(context, kPublishKeepAliveRefused, icon: Icons.info_outline_rounded));
     // Keeps the post being written across restarts.
     ref.watch(composerDraftKeeperProvider);
@@ -659,7 +736,7 @@ class _DemoBanner extends StatelessWidget {
         Expanded(
           child: Text(
             Env.isWeb
-                ? 'Web preview: a demo workspace. Nothing is posted for real. Install the app for Android, iOS, macOS, Windows or Linux to post.'
+                ? 'Web preview: a demo. Nothing is really posted. Install the app to post.'
                 : 'Demo workspace: sample accounts, nothing is posted for real.',
             style: context.text.bodySmall?.copyWith(color: nf.text),
             maxLines: 2,

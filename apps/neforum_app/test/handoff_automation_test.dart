@@ -282,9 +282,9 @@ void main() {
       return r?.$2;
     }
 
-    const url = 'https://www.youtube.com/@examplechannel/posts';
+    const url = 'https://app.parler.com/compose';
     final plan = HandoffPlan(
-      platformId: 'youtube_posts',
+      platformId: 'parler',
       instructions: '1. Press Post.',
       clipboardText: 'Tea or coffee?',
       desktopUrl: url,
@@ -318,60 +318,60 @@ void main() {
     }
 
     // Posted automatically: nothing to click.
-    await showFor(_account('yp', 'youtube_posts'), plan);
+    await showFor(_account('yp', 'parler'), plan);
     expect(launched, [url], reason: 'opened by itself');
     final job = env.bridge.job!;
     expect(job.autoPost, isTrue);
     expect(job.details.poll?.options, ['Tea', 'Coffee']);
     expect(find.text('Posting automatically: the NEFORUM extension is filling this in…'), findsOneWidget);
     // While the extension posts, nothing opens or fills the page in a second time.
-    expect(find.text('Open YouTube Posts composer'), findsNothing);
+    expect(find.text('Open Parler composer'), findsNothing);
     expect(find.text('Fill in again'), findsNothing);
-    final served = await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageA');
+    final served = await extension('GET', '/v1/job?host=app.parler.com&page=$_pageA');
     expect(served!['autoPost'], isTrue);
     expect(served['poll'], {'kind': 'poll', 'imageOptions': false, 'options': ['Tea', 'Coffee']});
     // Only that page posts it: another tab of the site gets it to fill in.
-    expect((await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageB'))!['autoPost'], isFalse);
-    expect((await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageA'))!['autoPost'], isTrue, reason: 'it asks again before Post');
+    expect((await extension('GET', '/v1/job?host=app.parler.com&page=$_pageB'))!['autoPost'], isFalse);
+    expect((await extension('GET', '/v1/job?host=app.parler.com&page=$_pageA'))!['autoPost'], isTrue, reason: 'it asks again before Post');
 
     await extension('POST', '/v1/job/${job.id}/result', {'status': 'filled', 'text': true, 'media': 0, 'automatic': 'countdown'});
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Filled in on youtube.com: text. The extension posts it in 3 seconds; Stop on the page keeps it unposted.'), findsOneWidget);
-    expect(find.text('Open YouTube Posts composer'), findsNothing);
+    expect(find.text('Filled in on app.parler.com: text. The extension posts it in 3 seconds; Stop on the page keeps it unposted.'), findsOneWidget);
+    expect(find.text('Open Parler composer'), findsNothing);
     await extension('POST', '/v1/job/${job.id}/result', {'status': 'filled', 'text': true, 'media': 0, 'automatic': 'countdown', 'posted': 'confirmed'});
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Posted on youtube.com. Marking this hand-off as done…'), findsOneWidget);
+    expect(find.text('Posted on app.parler.com. Marking this hand-off as done…'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 2));
     expect(choice(), HandoffChoice.posted, reason: 'the run moves on to the next hand-off');
     expect(decision!.note, isNull);
     expect(env.bridge.job, isNull);
 
     // Not posted on the page: the sheet says why and the hand-off is the user's.
-    await showFor(_account('yp', 'youtube_posts'), plan);
+    await showFor(_account('yp', 'parler'), plan);
     final second = env.bridge.job!;
-    expect((await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageA'))!['autoPost'], isTrue);
+    expect((await extension('GET', '/v1/job?host=app.parler.com&page=$_pageA'))!['autoPost'], isTrue);
     await extension('POST', '/v1/job/${second.id}/result',
         {'status': 'partial', 'text': true, 'media': 0, 'automatic': 'manual', 'message': 'Not everything was filled in. Mark answer 2 as correct yourself.'});
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Not posted automatically. Not everything was filled in. Mark answer 2 as correct yourself. Finish the post on youtube.com, then click I posted it.'), findsOneWidget);
+    expect(find.text('Not posted automatically. Not everything was filled in. Mark answer 2 as correct yourself. Finish the post on app.parler.com, then click I posted it.'), findsOneWidget);
     expect(find.text('I posted it'), findsOneWidget);
     // No page posts it by itself any more, not even a new tab; the job stays for the user's own post.
     expect(env.bridge.job?.id, second.id);
-    expect((await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageA'))!['autoPost'], isFalse);
-    expect((await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageB'))!['autoPost'], isFalse);
-    expect(find.text('Open YouTube Posts composer'), findsOneWidget);
+    expect((await extension('GET', '/v1/job?host=app.parler.com&page=$_pageA'))!['autoPost'], isFalse);
+    expect((await extension('GET', '/v1/job?host=app.parler.com&page=$_pageB'))!['autoPost'], isFalse);
+    expect(find.text('Open Parler composer'), findsOneWidget);
     // Fill in again: by hand from here.
     await tester.tap(find.text('Fill in again'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600)); // the status fades over
     expect(env.bridge.job!.autoPost, isFalse);
     expect(find.textContaining('Not posted automatically'), findsNothing);
-    expect(find.text('Open YouTube Posts composer'), findsOneWidget);
+    expect(find.text('Open Parler composer'), findsOneWidget);
     // A page filling in that job by hand is not waited on for a post.
-    await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageA');
+    await extension('GET', '/v1/job?host=app.parler.com&page=$_pageA');
     await tester.pump();
     await tester.pump(const Duration(minutes: 3));
     expect(find.textContaining('did not report back'), findsNothing);
@@ -379,32 +379,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(choice(), HandoffChoice.later);
     expect(decision!.note,
-        'Not posted automatically. Not everything was filled in. Mark answer 2 as correct yourself. It was left filled in on youtube.com: if you posted it there yourself, mark it as posted.',
+        'Not posted automatically. Not everything was filled in. Mark answer 2 as correct yourself. It was left filled in on app.parler.com: if you posted it there yourself, mark it as posted.',
         reason: 'the target keeps it, so opening the hand-off again does not post by itself');
 
     // A page still fetching the job gets more time before the sheet gives up.
-    await showFor(_account('yp', 'youtube_posts'), plan);
+    await showFor(_account('yp', 'parler'), plan);
     await tester.pump(const Duration(seconds: 100));
-    await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageA');
+    await extension('GET', '/v1/job?host=app.parler.com&page=$_pageA');
     await tester.pump();
     await tester.pump(const Duration(seconds: 100));
     expect(find.textContaining('did not report back'), findsNothing, reason: '100 seconds since the page asked');
     await tester.pump(const Duration(seconds: 30));
     expect(find.text('The NEFORUM extension did not report back, so nothing was posted automatically. Check the page, or click Fill in again.'), findsOneWidget);
-    expect((await extension('GET', '/v1/job?host=www.youtube.com&page=$_pageA'))!['autoPost'], isFalse, reason: 'a late page does not post');
+    expect((await extension('GET', '/v1/job?host=app.parler.com&page=$_pageA'))!['autoPost'], isFalse, reason: 'a late page does not post');
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
     expect(decision!.note, isNull, reason: 'nothing came back from the page: nothing was filled in or pressed there');
 
     // An extension before 1.1.0 (it sends no page id) fills in but never posts.
-    await showFor(_account('yp', 'youtube_posts'), plan);
+    await showFor(_account('yp', 'parler'), plan);
     await extension('POST', '/v1/job/${env.bridge.job!.id}/result', {'status': 'filled', 'text': true, 'media': 0});
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('your NEFORUM extension is older than 1.1.0 and does not post by itself'), findsOneWidget);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
-    expect(decision!.note, 'Filled in on youtube.com, but that NEFORUM extension is older than 1.1.0 and does not post by itself. If you posted it there yourself, mark it as posted.');
+    expect(decision!.note, 'Filled in on app.parler.com, but that NEFORUM extension is older than 1.1.0 and does not post by itself. If you posted it there yourself, mark it as posted.');
 
     // X is left out of automatic posting by default: nothing opens by itself.
     launched.clear();
@@ -416,21 +416,21 @@ void main() {
     await tester.pumpAndSettle();
 
     // An earlier automatic attempt pressed Post: it may be up, so the user finishes this one.
-    const note = 'Post was pressed on youtube.com, but the post was not seen going up. Check the page before you post it again.';
+    const note = 'Post was pressed on app.parler.com, but the post was not seen going up. Check the page before you post it again.';
     final noted = post.copyWith(targets: const [PostTarget(accountId: 'yp', status: TargetStatus.awaitingHandoff, handoffNote: note)]);
-    await showFor(_account('yp', 'youtube_posts'), plan, of: noted);
+    await showFor(_account('yp', 'parler'), plan, of: noted);
     expect(launched, isEmpty);
     expect(env.bridge.job, isNull);
     expect(find.text(note), findsOneWidget);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
 
-    // Two YouTube Posts accounts: the browser posts as whichever is signed in, so neither posts by itself.
+    // Two Parler accounts: the browser posts as whichever is signed in, so neither posts by itself.
     await tester.runAsync(() async {
-      await env.services.accounts.upsert(_account('yp', 'youtube_posts'));
-      await env.services.accounts.upsert(_account('yp2', 'youtube_posts'));
+      await env.services.accounts.upsert(_account('yp', 'parler'));
+      await env.services.accounts.upsert(_account('yp2', 'parler'));
     });
-    await showFor(_account('yp2', 'youtube_posts'), plan);
+    await showFor(_account('yp2', 'parler'), plan);
     expect(launched, isEmpty);
     expect(env.bridge.job, isNull);
     await tester.tap(find.text('Later'));
@@ -458,7 +458,7 @@ void main() {
     await tester.runAsync(() => env.services.accounts.all());
     Future<Map<String, dynamic>?> extension(String method, String path, [Object? body]) async =>
         (await tester.runAsync(() => _call(env.client, env.port, method, path, token: env.token, body: body)))?.$2;
-    Future<Object?> autoPost(String page) async => (await extension('GET', '/v1/job?host=www.youtube.com&page=$page'))!['autoPost'];
+    Future<Object?> autoPost(String page) async => (await extension('GET', '/v1/job?host=app.parler.com&page=$page'))!['autoPost'];
     // A report from extension 1.1.0 or later: it says which page sent it.
     Future<void> report(String page, [Map<String, Object> extra = const {}]) async {
       await extension('POST', '/v1/job/${env.bridge.job!.id}/result', {'status': 'filled', 'text': true, 'media': 0, 'message': '', 'page': page, ...extra});
@@ -466,8 +466,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    const url = 'https://www.youtube.com/@examplechannel/posts';
-    final plan = HandoffPlan(platformId: 'youtube_posts', instructions: '1. Press Post.', clipboardText: 'Tea or coffee?', desktopUrl: url, composerUrl: Uri.parse(url));
+    const url = 'https://app.parler.com/compose';
+    final plan = HandoffPlan(platformId: 'parler', instructions: '1. Press Post.', clipboardText: 'Tea or coffee?', desktopUrl: url, composerUrl: Uri.parse(url));
     final post = Post(id: 'p1', text: 'Tea or coffee?', createdAt: DateTime(2026, 10, 25), updatedAt: DateTime(2026, 10, 25));
     HandoffDecision? decision;
     Future<void> show() async {
@@ -478,7 +478,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () async => decision = await showHandoffSheet(context, plan: plan, post: post, account: _account('yp', 'youtube_posts'), variant: const PostVariant(text: 'Tea or coffee?')),
+                onPressed: () async => decision = await showHandoffSheet(context, plan: plan, post: post, account: _account('yp', 'parler'), variant: const PostVariant(text: 'Tea or coffee?')),
                 child: const Text('Show'),
               ),
             ),
@@ -506,16 +506,16 @@ void main() {
     expect(find.textContaining('The extension posts it in 3 seconds'), findsOneWidget, reason: 'still counting down on the page that posts it');
     // Post pressed without a sign it went; the user clicks outside the sheet to check the page first.
     await report(_pageA, {'automatic': 'countdown', 'posted': 'pressed'});
-    expect(find.text('Pressed Post on youtube.com, but the page did not close the composer. Check it there; if the post went up, click I posted it.'), findsOneWidget);
+    expect(find.text('Pressed Post on app.parler.com, but the page did not close the composer. Check it there; if the post went up, click I posted it.'), findsOneWidget);
     await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();
-    expect(decision, (choice: HandoffChoice.later, note: 'Post was pressed on youtube.com, but the post was not seen going up. Check the page before you post it again.'));
+    expect(decision, (choice: HandoffChoice.later, note: 'Post was pressed on app.parler.com, but the post was not seen going up. Check the page before you post it again.'));
 
     // Posted from another tab with the extension's shortcut: it counts, and the page counting down does not post it again.
     await show();
     await report(_pageA, {'automatic': 'countdown'});
     await report(_pageB, {'posted': 'confirmed'});
-    expect(find.text('Posted on youtube.com. Marking this hand-off as done…'), findsOneWidget);
+    expect(find.text('Posted on app.parler.com. Marking this hand-off as done…'), findsOneWidget);
     expect(await autoPost(_pageA), isFalse);
     await tester.pumpAndSettle(const Duration(seconds: 2));
     expect(decision, (choice: HandoffChoice.posted, note: null));
@@ -524,27 +524,27 @@ void main() {
     await show();
     await report(_pageA, {'automatic': 'countdown'});
     await tester.pump(const Duration(minutes: 4, seconds: 1));
-    expect(find.text('The NEFORUM extension started posting on youtube.com but did not report back. Check the page; if the post went up, click I posted it.'), findsOneWidget);
+    expect(find.text('The NEFORUM extension started posting on app.parler.com but did not report back. Check the page; if the post went up, click I posted it.'), findsOneWidget);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
-    expect(decision, (choice: HandoffChoice.later, note: 'The NEFORUM extension started posting on youtube.com but did not report back. Check the page before you post it again.'));
+    expect(decision, (choice: HandoffChoice.later, note: 'The NEFORUM extension started posting on app.parler.com but did not report back. Check the page before you post it again.'));
 
     // Stopped on the page, then Skip.
     await show();
     await report(_pageA, {'automatic': 'stopped', 'message': 'Stopped on the page before posting.'});
-    expect(find.text('You stopped automatic posting on youtube.com, so nothing was posted. Finish the post there, then click I posted it.'), findsOneWidget);
+    expect(find.text('You stopped automatic posting on app.parler.com, so nothing was posted. Finish the post there, then click I posted it.'), findsOneWidget);
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
-    expect(decision, (choice: HandoffChoice.skip, note: 'Automatic posting was stopped on youtube.com before Post was pressed. If you posted it there yourself, mark it as posted.'));
+    expect(decision, (choice: HandoffChoice.skip, note: 'Automatic posting was stopped on app.parler.com before Post was pressed. If you posted it there yourself, mark it as posted.'));
 
     // The page posting it was filled in again at the user's request (Fill in this page): it no longer posts by itself.
     await show();
     await report(_pageA);
-    expect(find.text('Not posted automatically. Finish the post on youtube.com, then click I posted it.'), findsOneWidget);
+    expect(find.text('Not posted automatically. Finish the post on app.parler.com, then click I posted it.'), findsOneWidget);
     expect(await autoPost(_pageA), isFalse);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
-    expect(decision!.note, 'Not posted automatically. It was left filled in on youtube.com: if you posted it there yourself, mark it as posted.');
+    expect(decision!.note, 'Not posted automatically. It was left filled in on app.parler.com: if you posted it there yourself, mark it as posted.');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(() => _tearDown(env));
@@ -559,9 +559,9 @@ void main() {
     final skipped = <String>[];
     final launcher = AppHandoffLauncher(onSkip: (postId, accountId) => skipped.add('$postId|$accountId'));
     final post = Post(id: 'p1', text: 'Hello', createdAt: DateTime(2026, 10, 25), updatedAt: DateTime(2026, 10, 25));
-    Future<HandoffResult> launch() => launcher.launch(const HandoffPlan(platformId: 'youtube_posts', instructions: ''),
-        post: post, target: const PostTarget(accountId: 'yp'), variant: const PostVariant(text: 'Hello'), account: _account('yp', 'youtube_posts'));
-    const note = 'Post was pressed on youtube.com, but the post was not seen going up. Check the page before you post it again.';
+    Future<HandoffResult> launch() => launcher.launch(const HandoffPlan(platformId: 'parler', instructions: ''),
+        post: post, target: const PostTarget(accountId: 'yp'), variant: const PostVariant(text: 'Hello'), account: _account('yp', 'parler'));
+    const note = 'Post was pressed on app.parler.com, but the post was not seen going up. Check the page before you post it again.';
 
     bridge.decision = (choice: HandoffChoice.later, note: note);
     var r = await launch();
@@ -647,12 +647,18 @@ void main() {
       env = await _setUp();
       s = env.services;
       opened.clear();
-      await s.accounts.upsert(_account('yp', 'youtube_posts'));
+      await s.accounts.upsert(_account('yp', 'parler'));
       await s.accounts.upsert(_account('xa', 'x'));
     });
     tearDown(() async {
       debugDefaultTargetPlatformOverride = null;
       await _tearDown(env);
+    });
+
+    test('unconfirmed YouTube channels and Reddit destinations wait for the user', () async {
+      for (final id in ['youtube_posts', 'reddit']) {
+        expect(await automaticPostingApplies(s, _account('manual', id)), isFalse);
+      }
     });
 
     AutomaticHandoff automatic({Duration firstReport = const Duration(seconds: 5)}) => AutomaticHandoff(s, firstReport: firstReport, openDefault: (url) async {
@@ -680,7 +686,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
       final id = env.bridge.job!.id;
-      final (_, job) = await _call(env.client, env.port, 'GET', '/v1/job?host=www.youtube.com&page=$_pageA', token: env.token);
+      final (_, job) = await _call(env.client, env.port, 'GET', '/v1/job?host=app.parler.com&page=$_pageA', token: env.token);
       await between?.call(id);
       for (final r in results) {
         await _call(env.client, env.port, 'POST', '/v1/job/$id/result', token: env.token, body: r);
@@ -697,7 +703,7 @@ void main() {
       ]);
       final post = await automatic().complete(await due('s1', ['yp', 'xa']));
       expect((await served)['autoPost'], isTrue);
-      expect(opened, [Uri.parse('https://www.youtube.com/')], reason: 'the default browser (no first choice installed)');
+      expect(opened, [Uri.parse('https://app.parler.com/compose')], reason: 'the default browser (no first choice installed)');
       expect(post.targetFor('yp')!.status, TargetStatus.handedOff);
       expect(post.targetFor('yp')!.handoffNote, isNull);
       expect(post.targetFor('xa')!.status, TargetStatus.awaitingHandoff);
@@ -709,13 +715,13 @@ void main() {
         {...filled, 'automatic': 'countdown', 'page': _pageA},
         {...filled, 'automatic': 'countdown', 'posted': 'confirmed', 'page': _pageA},
       ], between: (id) async {
-        // The user reloads a YouTube tab of their own: it gets the job to fill in, and says so.
-        final (_, other) = await _call(env.client, env.port, 'GET', '/v1/job?host=www.youtube.com&page=$_pageB', token: env.token);
+        // The user reloads a Parler tab of their own: it gets the job to fill in, and says so.
+        final (_, other) = await _call(env.client, env.port, 'GET', '/v1/job?host=app.parler.com&page=$_pageB', token: env.token);
         expect(other!['autoPost'], isFalse);
         await _call(env.client, env.port, 'POST', '/v1/job/$id/result', token: env.token, body: {...filled, 'page': _pageB});
         await Future<void>.delayed(const Duration(milliseconds: 50));
         // The page that posts it asks again before Post.
-        final (_, again) = await _call(env.client, env.port, 'GET', '/v1/job?host=www.youtube.com&page=$_pageA', token: env.token);
+        final (_, again) = await _call(env.client, env.port, 'GET', '/v1/job?host=app.parler.com&page=$_pageA', token: env.token);
         expect(again!['autoPost'], isTrue, reason: 'automatic posting goes on');
       });
       final post = await automatic().complete(await due('s13', ['yp']));
@@ -730,7 +736,7 @@ void main() {
       ], between: (id) async {
         for (var i = 0; i < 3; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 250));
-          await _call(env.client, env.port, 'GET', '/v1/job?host=www.youtube.com&page=$_pageA', token: env.token);
+          await _call(env.client, env.port, 'GET', '/v1/job?host=app.parler.com&page=$_pageA', token: env.token);
         }
       });
       final post = await automatic(firstReport: const Duration(milliseconds: 500)).complete(await due('s2', ['yp']));
@@ -756,7 +762,7 @@ void main() {
       await served;
       final target = post.targetFor('yp')!;
       expect(target.status, TargetStatus.awaitingHandoff);
-      expect(target.handoffNote, 'Automatic posting was stopped on youtube.com before Post was pressed. If you posted it there yourself, mark it as posted.');
+      expect(target.handoffNote, 'Automatic posting was stopped on app.parler.com before Post was pressed. If you posted it there yourself, mark it as posted.');
       expect((await s.posts.get('s4'))!.targetFor('yp')!.handoffNote, target.handoffNote, reason: 'kept with the post');
 
       opened.clear();
@@ -773,7 +779,7 @@ void main() {
       await served;
       final target = post.targetFor('yp')!;
       expect(target.status, TargetStatus.awaitingHandoff);
-      expect(target.handoffNote, 'Post was pressed on youtube.com, but the post was not seen going up. Check the page before you post it again.');
+      expect(target.handoffNote, 'Post was pressed on app.parler.com, but the post was not seen going up. Check the page before you post it again.');
       expect(env.bridge.job, isNull);
     });
 
@@ -802,7 +808,7 @@ void main() {
         await _call(env.client, env.port, 'POST', '/v1/job/$id/result', token: env.token, body: {...filled, 'automatic': 'countdown'});
         counting.cancel();
         await Future<void>.delayed(const Duration(milliseconds: 50));
-        (_, before) = await _call(env.client, env.port, 'GET', '/v1/job?host=www.youtube.com&page=$_pageA', token: env.token);
+        (_, before) = await _call(env.client, env.port, 'GET', '/v1/job?host=app.parler.com&page=$_pageA', token: env.token);
         await _call(env.client, env.port, 'POST', '/v1/job/$id/result', token: env.token, body: {...filled, 'automatic': 'stopped'});
       });
       post = await automatic().complete(await due('s8', ['yp']), cancellation: counting);
@@ -824,7 +830,7 @@ void main() {
     });
 
     test('two accounts on one network: neither is posted automatically', () async {
-      await s.accounts.upsert(_account('yp2', 'youtube_posts'));
+      await s.accounts.upsert(_account('yp2', 'parler'));
       final post = await automatic().complete(await due('s10', ['yp', 'yp2']));
       expect(opened, isEmpty);
       expect([for (final t in post.targets) t.status], [TargetStatus.awaitingHandoff, TargetStatus.awaitingHandoff]);
@@ -835,7 +841,7 @@ void main() {
       expect(opened, isEmpty);
       final off = await _setUp(automatic: false);
       addTearDown(() => _tearDown(off));
-      await off.services.accounts.upsert(_account('yp', 'youtube_posts'));
+      await off.services.accounts.upsert(_account('yp', 'parler'));
       final post = Post(
         id: 's12',
         text: 'Scheduled hello',
@@ -876,7 +882,7 @@ void main() {
       final run = container.read(schedulerProvider).runDue();
       // The page asks for the job; then the user presses Cancel in Activity.
       await extension(const []);
-      expect(launched, ['https://www.youtube.com/']);
+      expect(launched, ['https://app.parler.com/compose']);
       expect(container.read(activePublishingProvider), contains('due1'), reason: 'Activity offers Cancel while the hand-off goes');
       container.read(activePublishingProvider.notifier).cancel('due1');
       final done = await run;

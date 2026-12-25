@@ -1,5 +1,4 @@
 import 'dart:convert' show jsonEncode;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,13 +7,13 @@ import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
 import '../../brand/platform_brand.dart';
 import '../../media/aligned_text.dart';
-import '../../media/caption_fonts.dart' show CaptionFont, captionFontReadyProvider, prepareCaptionFont;
-import '../../media/caption_overlay.dart';
+import '../../media/caption_fonts.dart' show CaptionFont, prepareCaptionFont;
 import '../../media/caption_style.dart';
 import '../../media/card_design.dart';
 import '../../media/card_design_edits.dart';
 import '../../media/card_renderer.dart' show CardDesignPainter, cardCoverDrawn;
 import '../../media/card_templates.dart' show cardTemplateLabel;
+import '../../media/photo_text.dart';
 import '../../media/text_card.dart';
 import '../../media/text_card_background.dart';
 import '../../platform/file_export.dart';
@@ -41,6 +40,8 @@ import 'card_background_sheet.dart';
 import 'card_design_view.dart';
 import 'card_designer_sheet.dart';
 import 'font_picker_sheet.dart';
+import 'photo_editor.dart';
+import 'photo_with_text.dart';
 import 'placement_switch.dart';
 import 'rich_text.dart';
 import 'text_card_style_editor.dart';
@@ -60,7 +61,10 @@ String mediaCountLabel(List<MediaAttachment> media) {
 /// network's preview: each with its number and its photos and videos, so
 /// the split is seen before anything goes out.
 class _SeriesPreview extends StatelessWidget {
-  const _SeriesPreview({super.key, required this.variant, required this.platform});
+  const _SeriesPreview({super.key, this.preview, required this.variant, required this.platform});
+
+  /// The composer's preview, whose photos show their text; null for a saved post.
+  final TargetPreview? preview;
   final PostVariant variant;
   final PlatformDescriptor platform;
 
@@ -83,7 +87,7 @@ class _SeriesPreview extends StatelessWidget {
         Text('Post ${i + 2} of $total · ${mediaCountLabel(variant.seriesPosts[i].media)}',
             style: context.text.bodySmall?.copyWith(color: nf.textFaint)),
         const SizedBox(height: Space.xs),
-        MediaGrid(media: variant.seriesPosts[i].media),
+        MediaGrid(media: variant.seriesPosts[i].media, preview: preview),
       ],
     ]);
   }
@@ -138,13 +142,7 @@ class PreviewCard extends ConsumerWidget {
     final articleMode = ref.watch(composerProvider.select((c) => c.isArticle));
     final shownIssues = v.hasArticle ? [for (final i in p.issues) if (i.field != 'article') i] : p.issues;
 
-    final body = switch (family) {
-      PreviewFamily.microblog => _Microblog(p: p),
-      PreviewFamily.visual => _Visual(p: p),
-      PreviewFamily.forum => _Forum(p: p),
-      PreviewFamily.chat => _Chat(p: p),
-      PreviewFamily.blog => _Blog(p: p),
-    };
+    final body = _previewBody(p, family, saved: false);
 
     return NfCard(
       padding: EdgeInsets.zero,
@@ -206,7 +204,7 @@ class PreviewCard extends ConsumerWidget {
         // 1.3.4: what does not fit in one post goes on in further posts.
         if (v.seriesPosts.isNotEmpty) ...[
           Divider(height: 1, color: nf.border),
-          Padding(padding: const EdgeInsets.all(Space.md + 2), child: _SeriesPreview(key: ValueKey('series-preview-${d.id}'), variant: v, platform: d)),
+          Padding(padding: const EdgeInsets.all(Space.md + 2), child: _SeriesPreview(key: ValueKey('series-preview-${d.id}'), preview: p, variant: v, platform: d)),
         ],
         if (shownIssues.isNotEmpty) ...[
           Divider(height: 1, color: nf.border),
@@ -234,8 +232,54 @@ class PreviewCard extends ConsumerWidget {
 // Families
 // ---------------------------------------------------------------------------
 
+/// Saved variants already contain their output files. Never rebuild a
+/// caption or a text card from the draft currently open in Compose.
+class SavedPreviewCard extends StatelessWidget {
+  const SavedPreviewCard({super.key, required this.preview});
+  final TargetPreview preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = preview.descriptor;
+    final family = previewFamilyFor(d.id, artPlatform: d.isArtPlatform);
+    return NfCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          PlatformTile(d.id, size: 28),
+          const SizedBox(width: Space.sm),
+          Expanded(child: Text('${d.name} / ${preview.account.handle ?? preview.account.displayName}', style: context.text.titleSmall)),
+        ]),
+        const Divider(height: Space.xxl),
+        _previewBody(preview, family, saved: true),
+        if (preview.variant.seriesPosts.isNotEmpty)
+          _SeriesPreview(variant: preview.variant, platform: d),
+      ]),
+    );
+  }
+}
+
+Widget _previewBody(TargetPreview p, PreviewFamily family, {required bool saved}) => switch (family) {
+      PreviewFamily.microblog => _Microblog(p: p, saved: saved),
+      PreviewFamily.visual when saved => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (p.variant.media.length == 1)
+            LayoutBuilder(builder: (context, constraints) {
+              final aspect = _visualAspect(p.descriptor.id, p.variant.media, artPlatform: p.descriptor.isArtPlatform);
+              return MediaThumb(p.variant.media.first, size: constraints.maxWidth / aspect, aspect: aspect, fit: BoxFit.contain);
+            })
+          else if (p.variant.media.isNotEmpty)
+            MediaGrid(media: p.variant.media),
+          if (p.variant.title case final title?) Text(title),
+          _PostText(p.variant.text, empty: p.variant.media.isEmpty),
+        ]),
+      PreviewFamily.visual => _Visual(p: p),
+      PreviewFamily.forum => _Forum(p: p, saved: saved),
+      PreviewFamily.chat => _Chat(p: p, saved: saved),
+      PreviewFamily.blog => _Blog(p: p, saved: saved),
+    };
+
 class _Microblog extends StatelessWidget {
-  const _Microblog({required this.p});
+  const _Microblog({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -260,7 +304,7 @@ class _Microblog extends StatelessWidget {
                   Row(children: [
                     Flexible(child: Text(p.account.displayName, overflow: TextOverflow.ellipsis, style: context.text.labelLarge)),
                     const SizedBox(width: Space.xs + 2),
-                    Text('· now', style: context.text.bodySmall?.copyWith(color: nf.textFaint)),
+                    if (!saved) Text('· now', style: context.text.bodySmall?.copyWith(color: nf.textFaint)),
                     if (parts.length > 1) ...[
                       const Spacer(),
                       Text('${i + 1}/${parts.length}', style: monoStyle(context, size: 11, color: nf.textFaint)),
@@ -273,13 +317,13 @@ class _Microblog extends StatelessWidget {
                   if (i == 0 && v.poll != null) ...[
                     const SizedBox(height: Space.sm + 2),
                     PollPreview(poll: v.poll!, media: v.media),
-                  ] else if (_textCardOf(v.mediaOfPart(i)) case final card?) ...[
+                  ] else if (saved ? null : _textCardOf(v.mediaOfPart(i)) case final card?) ...[
                     // 1.3.1: the card on every network, drawn as it is saved.
                     const SizedBox(height: Space.sm + 2),
                     _TextCardPreview(p: p, placeholder: card),
                   ] else if (v.mediaOfPart(i).isNotEmpty) ...[
                     const SizedBox(height: Space.sm + 2),
-                    MediaGrid(media: v.mediaOfPart(i)),
+                    MediaGrid(media: v.mediaOfPart(i), preview: saved ? null : p),
                   ],
                   if (i == 0 && v.mediaOfPart(0).isEmpty && v.link != null) ...[
                     const SizedBox(height: Space.sm + 2),
@@ -314,9 +358,10 @@ class _Visual extends ConsumerWidget {
     // A photo NEFORUM fits: the composer checks a stand-in with the fitted
     // shape; show the photo the user attached, the way it will be fitted.
     final original = isPhoto && first.derivedFrom != null ? composer.media.where((m) => m.id == first.derivedFrom).firstOrNull : null;
-    final captionOn = isPhoto && captionOnPhotoFor(id, settings, composer.captionOnPhoto);
+    // 1.5: what each photo is posted with; the first one is shown.
+    final words = isPhoto ? wordsOnPreview(ref, p) : const <String, WordsOnPhoto>{};
+    final on = isPhoto ? words[first.id] : null;
     final captionStyle = captionStyleFor(composer.captionStyle, settings);
-    if (captionOn) ref.watch(captionFontReadyProvider(captionStyle.customFont)); // 1.3: loads the caption's own font
     // A video on Instagram or TikTok can get the caption in a block above it
     // where this device can compose videos.
     final isVideo = card == null && first != null && first.isVideo;
@@ -328,7 +373,7 @@ class _Visual extends ConsumerWidget {
     // network's whole frame, as it will be saved.
     final blockFrame = videoCaptionOn
         ? videoFrameAspect(id)
-        : (captionOn && captionStyle.placement == CaptionPlacement.blockAbove ? fullFrameAspect(id, v) : null);
+        : (on?.style.placement == CaptionPlacement.blockAbove ? fullFrameAspect(id, v) : null);
     final aspect = card != null
         ? cardSize.width / cardSize.height
         : blockFrame ??
@@ -384,47 +429,21 @@ class _Visual extends ConsumerWidget {
                     ]),
                   ),
                 )
-              else if (isPhoto && blockFrame != null)
-                SizedBox(
-                  width: w,
-                  height: h,
-                  child: ClipRRect(
-                    borderRadius: Radii.rMd,
-                    child: CaptionBlockFrame(
-                      platformId: id,
-                      photo: original ?? composer.media.where((m) => m.id == first.id).firstOrNull ?? first,
-                      text: captionStyle.wordsFor(captionWords(_previewPost(ref), p.target)),
-                      style: captionStyle,
-                      fit: settings.photoFit,
-                      frameAspect: blockFrame,
-                    ),
-                  ),
-                )
               else if (isPhoto)
                 SizedBox(
                   width: w,
                   height: h,
                   child: ClipRRect(
                     borderRadius: Radii.rMd,
-                    child: Stack(fit: StackFit.expand, children: [
-                      _PreviewPhoto(
-                        photo: first,
-                        original: original,
-                        mode: settings.photoFit,
-                        frameAspect: aspect,
-                        // TikTok shows a photo that is not 9:16 whole, on black.
-                        letterbox: id == 'tiktok',
-                      ),
-                      if (captionOn)
-                        CustomPaint(
-                          painter: CaptionOverlayPainter(
-                            text: captionStyle.wordsFor(captionWords(_previewPost(ref), p.target)),
-                            font: captionStyle.font.resolve(id),
-                            style: captionStyle,
-                            safe: captionSafeArea(id, aspect),
-                          ),
-                        ),
-                    ]),
+                    child: PhotoInFrame(
+                      platformId: id,
+                      file: first,
+                      original: original,
+                      on: on,
+                      blockFrame: blockFrame,
+                      // TikTok shows a photo that is not 9:16 whole, on black.
+                      fit: id == 'tiktok' ? BoxFit.contain : BoxFit.cover,
+                    ),
                   ),
                 )
               else
@@ -456,7 +475,8 @@ class _Visual extends ConsumerWidget {
             child: _PhotoOptions(
               platform: p.descriptor,
               variant: v,
-              captionOn: captionOn,
+              photoId: first.derivedFrom ?? first.id,
+              captionOn: words.isNotEmpty || (!hasPhotoTexts(composer.media) && captionOnPhotoFor(id, settings, composer.captionOnPhoto)),
               cardPhoto: cardOnPhoto ? (original ?? composer.media.where((m) => m.id == first.id).firstOrNull) : null,
             ),
           ),
@@ -1167,63 +1187,17 @@ class _TextCardMasterPanelState extends ConsumerState<TextCardMasterPanel> {
   }
 }
 
-/// A photo in a network's frame as the network will show it: fitted (the
-/// whole photo on a blur or colour fill, or cut to the frame), letterboxed on
-/// black (TikTok, for a photo NEFORUM leaves as it is), or filling the frame.
-class _PreviewPhoto extends ConsumerWidget {
-  const _PreviewPhoto({required this.photo, required this.original, required this.mode, required this.frameAspect, required this.letterbox});
-
-  final MediaAttachment photo;
-
-  /// The photo the user attached, when [photo] is the stand-in for a fitted copy.
-  final MediaAttachment? original;
-  final PhotoFitMode mode;
-  final double frameAspect;
-  final bool letterbox;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final storage = ref.read(servicesProvider).storage;
-    final source = original ?? photo;
-    if (original != null && (mode == PhotoFitMode.pad || mode == PhotoFitMode.color)) {
-      final vertical = (source.aspectRatio ?? frameAspect) > frameAspect;
-      final Widget background;
-      if (mode == PhotoFitMode.color) {
-        final edges = ref.watch(photoEdgeColoursProvider((source.path, vertical))).value;
-        background = edges == null
-            ? const ColoredBox(color: Colors.black)
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: vertical ? Alignment.topCenter : Alignment.centerLeft,
-                    end: vertical ? Alignment.bottomCenter : Alignment.centerRight,
-                    colors: [Color(0xFF000000 | edges.start), Color(0xFF000000 | edges.end)],
-                  ),
-                ),
-              );
-      } else {
-        background = ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18, tileMode: TileMode.clamp),
-          child: storage.image(source.path, fit: BoxFit.cover, cacheWidth: 120),
-        );
-      }
-      return Stack(fit: StackFit.expand, children: [background, storage.image(source.path, fit: BoxFit.contain)]);
-    }
-    if (original == null && letterbox) {
-      return ColoredBox(color: Colors.black, child: storage.image(source.path, fit: BoxFit.contain));
-    }
-    return storage.image(source.path, fit: BoxFit.cover);
-  }
-}
-
 /// Under a photo for Instagram or TikTok: write the caption on it (the pill
-/// opens the caption editor), and fit photos to the whole frame. Both are
+/// opens the photo editor), and fit photos to the whole frame. Both are
 /// remembered for the network. Under a single photo on a network that takes
 /// text cards: set the words on a card over the photo instead.
 class _PhotoOptions extends ConsumerWidget {
-  const _PhotoOptions({required this.platform, required this.variant, required this.captionOn, this.cardPhoto});
+  const _PhotoOptions({required this.platform, required this.variant, required this.photoId, required this.captionOn, this.cardPhoto});
   final PlatformDescriptor platform;
   final PostVariant variant;
+
+  /// The photo the user attached that the preview shows.
+  final String photoId;
   final bool captionOn;
 
   /// The photo the user attached, when it can become the text card's
@@ -1236,22 +1210,28 @@ class _PhotoOptions extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final frame = fullFrameAspect(id, variant);
     final fills = settings.fillsFrame(id);
+    final edited = hasPhotoTexts(ref.watch(composerProvider.select((c) => c.media)));
     return Wrap(spacing: Space.xs, runSpacing: Space.xs, alignment: WrapAlignment.center, children: [
       if (kCaptionPhotoPlatforms.contains(id))
         _optionPill(
           context,
           selected: captionOn,
-          label: 'Caption on photo',
-          tooltip: captionOn
-              ? 'Your caption is written on the first photo; tap to change how, or to turn it off'
-              : 'Write your caption on the first photo, in ${platform.name}\'s own font, or in a block above it',
+          label: edited ? 'Text on photos' : 'Caption on photo',
+          tooltip: edited
+              ? 'Change the text on your photos'
+              : captionOn
+                  ? 'Your caption is written on the first photo; tap to change how, or to turn it off'
+                  : 'Write your caption on the first photo, in ${platform.name}\'s own font, or in a block above it',
           leading: const Icon(Icons.subtitles_outlined),
           onTap: () {
             if (!captionOn) {
               ref.read(composerProvider.notifier).setCaptionOnPhoto(id, true);
-              ref.read(settingsProvider.notifier).update((x) => x.copyWith(captionPhotoPlatforms: {...x.captionPhotoPlatforms, id}.toList()));
+              // Remembered for the caption NEFORUM writes by itself.
+              if (!edited) {
+                ref.read(settingsProvider.notifier).update((x) => x.copyWith(captionPhotoPlatforms: {...x.captionPhotoPlatforms, id}.toList()));
+              }
             }
-            showCaptionEditorSheet(context, platformId: id);
+            showPhotoEditor(context, platformId: id, photoId: photoId);
           },
         ),
       if (cardPhoto != null)
@@ -1758,7 +1738,8 @@ class PollPreview extends StatelessWidget {
   }
 }
 class _Forum extends StatelessWidget {
-  const _Forum({required this.p});
+  const _Forum({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -1781,12 +1762,12 @@ class _Forum extends StatelessWidget {
         (v.title ?? '').isEmpty ? 'Untitled post' : v.title!,
         style: context.text.titleMedium?.copyWith(fontSize: 16.5, color: (v.title ?? '').isEmpty ? nf.textFaint : nf.text),
       ),
-      if (_textCardOf(v.media) case final card?) ...[
+      if (saved ? null : _textCardOf(v.media) case final card?) ...[
         const SizedBox(height: Space.sm),
         _TextCardPreview(p: p, placeholder: card),
       ] else if (v.media.isNotEmpty) ...[
         const SizedBox(height: Space.sm),
-        MediaGrid(media: v.media),
+        MediaGrid(media: v.media, preview: saved ? null : p),
       ] else if (v.link != null) ...[
         const SizedBox(height: Space.sm),
         _LinkCard(url: v.link!),
@@ -1800,7 +1781,8 @@ class _Forum extends StatelessWidget {
 }
 
 class _Chat extends StatelessWidget {
-  const _Chat({required this.p});
+  const _Chat({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -1825,17 +1807,17 @@ class _Chat extends StatelessWidget {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(p.account.displayName, style: context.text.labelMedium?.copyWith(color: brand)),
-            if (_textCardOf(v.media) case final card?) ...[
+            if (saved ? null : _textCardOf(v.media) case final card?) ...[
               const SizedBox(height: Space.sm),
               _TextCardPreview(p: p, placeholder: card),
             ] else if (v.media.isNotEmpty) ...[
               const SizedBox(height: Space.sm),
-              MediaGrid(media: v.media, maxHeight: 220),
+              MediaGrid(media: v.media, preview: saved ? null : p, maxHeight: 220),
             ],
             const SizedBox(height: Space.xs),
             _PostText(v.isThread ? v.threadParts.join('\n\n') : v.text, empty: v.media.isEmpty),
             const SizedBox(height: Space.xs),
-            Align(alignment: Alignment.centerRight, child: Text('now', style: context.text.bodySmall?.copyWith(color: nf.textFaint, fontSize: 10.5))),
+            if (!saved) Align(alignment: Alignment.centerRight, child: Text('now', style: context.text.bodySmall?.copyWith(color: nf.textFaint, fontSize: 10.5))),
           ]),
         ),
       ),
@@ -1844,7 +1826,8 @@ class _Chat extends StatelessWidget {
 }
 
 class _Blog extends StatelessWidget {
-  const _Blog({required this.p});
+  const _Blog({required this.p, required this.saved});
+  final bool saved;
   final TargetPreview p;
 
   @override
@@ -1854,11 +1837,18 @@ class _Blog extends StatelessWidget {
     final title = (v.title ?? '').isNotEmpty ? v.title! : (v.text.split('\n').firstWhere((l) => l.trim().isNotEmpty, orElse: () => 'Untitled'));
     final words = v.article?.toPlainText() ?? v.text;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (_textCardOf(v.media) case final card?) ...[
+      if (saved ? null : _textCardOf(v.media) case final card?) ...[
         _TextCardPreview(p: p, placeholder: card),
         const SizedBox(height: Space.md),
       ] else if (v.media.isNotEmpty) ...[
-        LayoutBuilder(builder: (context, c) => MediaThumb(v.media.first, size: c.maxWidth / 2.2, aspect: 2.2, radius: Radii.rMd)),
+        Consumer(builder: (context, ref, _) {
+          final on = saved ? null : wordsOnPreview(ref, p)[v.media.first.id];
+          return LayoutBuilder(
+            builder: (context, c) => on == null
+                ? MediaThumb(v.media.first, size: c.maxWidth / 2.2, aspect: 2.2, radius: Radii.rMd)
+                : AspectRatio(aspectRatio: 2.2, child: ClipRRect(borderRadius: Radii.rMd, child: _posted(ref, p, v.media.first, on))),
+          );
+        }),
         const SizedBox(height: Space.md),
       ],
       Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.headlineSmall?.copyWith(fontSize: 19)),
@@ -1957,14 +1947,18 @@ class _LinkCard extends StatelessWidget {
   }
 }
 
-/// 1-4 media laid out the way most social apps do.
-class MediaGrid extends StatelessWidget {
-  const MediaGrid({super.key, required this.media, this.maxHeight = 280});
+/// 1-4 media laid out the way most social apps do; with the [preview] they
+/// belong to, the photos have the text they are posted with (1.5).
+class MediaGrid extends ConsumerWidget {
+  const MediaGrid({super.key, required this.media, this.preview, this.maxHeight = 280});
   final List<MediaAttachment> media;
+  final TargetPreview? preview;
   final double maxHeight;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = preview;
+    final words = p == null ? const <String, WordsOnPhoto>{} : wordsOnPreview(ref, p, media: media);
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth;
       const gap = 3.0;
@@ -1974,7 +1968,10 @@ class MediaGrid extends StatelessWidget {
             width: cw,
             height: ch,
             child: Stack(children: [
-              MediaThumb(m, size: ch, aspect: cw / ch, radius: BorderRadius.zero),
+              if (words[m.id] case final on?)
+                Positioned.fill(child: _posted(ref, p!, m, on))
+              else
+                MediaThumb(m, size: ch, aspect: cw / ch, radius: BorderRadius.zero),
               if (overlay != null)
                 Positioned.fill(
                   child: Container(
@@ -2018,6 +2015,15 @@ class MediaGrid extends StatelessWidget {
     });
   }
 }
+
+/// The photo [m] of the preview [p] with [on] written on it, filling its place.
+Widget _posted(WidgetRef ref, TargetPreview p, MediaAttachment m, WordsOnPhoto on) => PhotoInFrame(
+      platformId: p.descriptor.id,
+      file: m,
+      original: m.derivedFrom == null ? null : ref.read(composerProvider).media.where((x) => x.id == m.derivedFrom).firstOrNull,
+      on: on,
+      blockFrame: fullFrameAspect(p.descriptor.id, p.variant),
+    );
 
 class _Issues extends StatelessWidget {
   const _Issues({required this.issues});

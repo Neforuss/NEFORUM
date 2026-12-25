@@ -120,23 +120,20 @@ class TextCardSettingsSection extends ConsumerWidget {
       children: [
         SettingSwitch(
           title: 'Turn text-only posts into an image',
-          description: 'Your words, set large on a plain card with the NEFORUM signature. The caption still carries the full text, hashtags and link.',
+          description: 'Your words, large on a plain card. The caption still has the full text, hashtags and link.',
           value: s.textCards,
           onChanged: (v) => n.update((x) => x.copyWith(textCards: v)),
         ),
         SettingSwitch(
           key: const Key('text-card-every-network-setting'),
           title: 'Use the text card on every network',
-          description: 'Text-only posts get the same card on every network that takes images, at each network\'s usual size, '
-              'with your words as its description. Networks without images get plain text. Each post can change it with the card button '
-              'in the toolbar, and under each card you choose whether your text goes along.',
+          description: 'Text-only posts get the same card on every network that takes images. You can change it for each post.',
           value: s.textCardEveryNetwork,
           onChanged: !s.textCards ? null : (v) => n.update((x) => x.copyWith(textCardEveryNetwork: v)),
         ),
         SettingRow(
           title: 'NEFORUM signature',
-          description: 'The purple rule, mark and name on the card. Turn it off for a plain card with just your words and handle. '
-              'You can also switch it per post under the preview.',
+          description: 'The purple rule, mark and name on the card.',
           enabled: s.textCards,
           below: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
             for (final id in const ['instagram', 'tiktok', 'pinterest', 'snapchat'])
@@ -154,8 +151,7 @@ class TextCardSettingsSection extends ConsumerWidget {
         ),
         SettingRow(
           title: 'Show @handle',
-          description: 'Your account\'s handle in the corner of the card. Turn it off where you would rather not show it. '
-              'You can also switch it per post under the preview.',
+          description: 'Your account\'s handle in the corner of the card.',
           enabled: s.textCards,
           below: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
             for (final id in const ['instagram', 'tiktok', 'pinterest', 'snapchat'])
@@ -177,9 +173,7 @@ class TextCardSettingsSection extends ConsumerWidget {
         // picture of a sound file's video.
         SettingRow(
           title: 'Card designer',
-          description: 'Templates, gradients, patterns, grain, a framed photo or cover art, the waveform of a sound, and every text block '
-              'in any font. Text cards: ${_designLabel(s.textCardDesign)}. Sound videos: ${_designLabel(s.audioCardDesign)}. '
-              'Each post can change it under its preview.',
+          description: 'Text cards: ${_designLabel(s.textCardDesign)}. Sound videos: ${_designLabel(s.audioCardDesign)}.',
           enabled: s.textCards,
           stackOnCompact: true,
           below: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
@@ -199,7 +193,7 @@ class TextCardSettingsSection extends ConsumerWidget {
         ),
         SettingRow(
           title: 'Card style',
-          description: 'You can also switch it per post under the preview, or set your words over a photo there.',
+          description: 'You can also set your words over a photo, under the preview.',
           enabled: s.textCards,
           below: Opacity(
             opacity: s.textCards ? 1 : 0.45,
@@ -208,8 +202,7 @@ class TextCardSettingsSection extends ConsumerWidget {
         ),
         SettingRow(
           title: 'Font',
-          description: 'The typeface of your words on the card: a built-in font, one installed on this device, or a font file you import. '
-              'The NEFORUM signature keeps its own. You can also switch it per post under the preview.',
+          description: 'Built in, installed on this device, or a font file you import.',
           enabled: s.textCards,
           below: Opacity(
             opacity: s.textCards ? 1 : 0.45,
@@ -218,8 +211,7 @@ class TextCardSettingsSection extends ConsumerWidget {
         ),
         SettingRow(
           title: 'Alignment',
-          description: 'How the lines of your words are lined up. Distributed spreads every line across the card, the last one too. '
-              'You can also switch it per post under the preview.',
+          description: 'Distributed spreads every line across the card, the last one too.',
           enabled: s.textCards,
           below: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
             for (final a in TextCardAlignment.values)
@@ -239,9 +231,7 @@ class TextCardSettingsSection extends ConsumerWidget {
         // 1.4.3: cards. The shape and layout new posts' cards start with.
         SettingRow(
           title: 'Shape and layout',
-          description: "Each network's own shape, square, or landscape (16:9, or 1.91:1, the widest Instagram, Facebook and LinkedIn show whole). "
-              'A network that shows pictures full screen, such as TikTok or a story, gets its own frame with your card whole inside it. '
-              'A quote card sets your words on a card with rounded corners. You can also switch them per post in the text card editor.',
+          description: 'Each network\'s own shape, square or landscape. Full-screen networks such as TikTok show the whole card in their own frame.',
           enabled: s.textCards,
           below: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
@@ -267,8 +257,7 @@ class TextCardSettingsSection extends ConsumerWidget {
         ),
         SettingRow(
           title: 'Caption on photos',
-          description: 'How your caption is written on TikTok and Instagram photos: on the photo or in a block above it, '
-              'its size, colours, background, alignment and font. Turn it on per network in Posting, or per post under the preview.',
+          description: 'How your caption looks on TikTok and Instagram photos. Turn it on in Posting.',
           trailing: OutlinedButton(
             key: const Key('caption-style-edit'),
             onPressed: () => showCaptionEditorSheet(context, defaults: true),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,9 +7,9 @@ import 'package:intl/intl.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
 import '../../platform/env.dart';
+import '../../state/composer.dart';
+import '../../state/posting_slots.dart';
 import '../../state/providers.dart';
-import '../../theme/app_theme.dart';
-import '../../theme/selection_theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/layout.dart';
@@ -16,6 +18,9 @@ import '../accounts/sign_in_risk_notes.dart';
 import '../activity/time_format.dart';
 import '../compose/open_in_composer.dart';
 import '../router.dart';
+import 'calendar_dates.dart';
+import 'calendar_month.dart';
+import 'calendar_preview.dart';
 import 'post_menu.dart';
 
 void _editPost(BuildContext context, WidgetRef ref, Post post) {
@@ -32,101 +37,282 @@ class QueueScreen extends ConsumerStatefulWidget {
 }
 
 class _QueueScreenState extends ConsumerState<QueueScreen> {
-  DateTime _weekStart = dayOf(DateTime.now());
+  DateTime _month = dayOf(DateTime.now());
   DateTime? _selectedDay;
+  String? _highlight;
+  Uri? _location;
+  Timer? _timer;
+  final _focus = GlobalKey();
+  bool _starting = false;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (GoRouter.maybeOf(context) == null) return;
+    final uri = GoRouterState.of(context).uri;
+    if (uri == _location) return;
+    _location = uri;
+    final at = DateTime.tryParse(uri.queryParameters['day'] ?? '');
+    if (at == null) return;
+    _selectedDay = _month = dayOf(at);
+    _highlight = uri.queryParameters['post'];
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// Starts a post on [day], at [at] or the day's first free slot, else 9:00.
+  Future<void> _startDay(DateTime day, {DateTime? at}) async {
+    if (_starting) return;
+    _starting = true;
+    try {
+      final draft = ref.read(composerProvider);
+      if (draft.hasContent || draft.editingPostId != null || draft.scheduledAt != null) {
+        // Saving edits to a scheduled post as a draft would cancel its run.
+        final id = draft.editingPostId;
+        if (id != null && ref.read(postByIdProvider(id))?.status != PostStatus.draft) {
+          showToast(context, 'Finish editing your post first');
+          return;
+        }
+        final ok = await confirmDialog(
+          context,
+          title: 'Save your draft?',
+          message: 'Keep your work before starting a new post.',
+          confirmLabel: 'Save and start',
+        );
+        if (!ok || !mounted || !identical(draft, ref.read(composerProvider))) return;
+        final saved = await guardHeldCopies(context, ref.read(postActionsProvider).saveDraft);
+        if (saved == null || !mounted) return;
+        if (!identical(ref.read(composerProvider), draft)) {
+          showToast(context, 'Draft saved. Check your latest changes.');
+          return;
+        }
+      }
+      ref.read(composerProvider.notifier)
+        ..reset()
+        ..setSchedule(at ?? _freeSlots(day).firstOrNull ?? DateTime(day.year, day.month, day.day, 9));
+      context.go(AppSection.compose.path);
+    } on Object {
+      if (mounted) showToast(context, 'Could not start a new post');
+    } finally {
+      _starting = false;
+    }
+  }
+
+  List<DateTime> _freeSlots(DateTime day) => freeSlotsOn(
+        day,
+        parsePostingSlots(ref.read(settingsProvider).postingSlots),
+        takenMinutes(ref.read(postListProvider)),
+        DateTime.now(),
+      );
+
+  /// A post dropped on [day] keeps its time of day; every network still to go
+  /// moves by the same number of days.
+  Future<void> _move(CalendarEntry entry, DateTime day) async {
+    final post = entry.post;
+    final from = post.scheduledAt;
+    if (from == null) return;
+    final actions = ref.read(postActionsProvider);
+    final Post? moved;
+    try {
+      moved = await reschedulePost(context, ref, post, onOtherDay(from, dayOf(entry.time), day));
+    } on Object catch (e) {
+      debugPrint('Could not move ${post.id}: $e');
+      if (mounted) showToast(context, 'Could not move this post', icon: Icons.error_outline_rounded);
+      return;
+    }
+    if (moved == null || !mounted) return;
+    final now = moved;
+    showToast(
+      context,
+      // The dropped card's own time: with a time per network the post's is the first of them.
+      'Moved to ${TimeFormatting.from(ref.read(settingsProvider), context).scheduled(onOtherDay(entry.time, dayOf(entry.time), day))}',
+      icon: Icons.event_available_rounded,
+      actionLabel: 'Undo',
+      onAction: () async {
+        try {
+          // The toast outlives this page: Undo works from the next one too.
+          if (!mounted) {
+            await actions.reschedule(now, from);
+          } else {
+            await guardHeldCopies(context, () => actions.reschedule(now, from));
+          }
+        } on Object catch (e) {
+          debugPrint('Could not move ${post.id} back: $e');
+          if (mounted) showToast(context, 'Could not move this post', icon: Icons.error_outline_rounded);
+        }
+      },
+    );
+  }
+
+  void _select(DateTime date) {
+    setState(() {
+      _month = date;
+      _selectedDay = date;
+      _highlight = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final nf = context.nf;
     final scheduled = ref.watch(scheduledPostsProvider);
     final drafts = ref.watch(draftPostsProvider);
+    final days = calendarDays(ref.watch(postListProvider));
+    final today = dayOf(DateTime.now());
+    final selected = _selectedDay;
+    final dates = days.keys.where((d) => selected == null ? days[d]!.any((e) => e.post.status == PostStatus.scheduled) : d == selected).toList()
+      ..sort();
+    ref.watch(settingsProvider.select((s) => s.postingSlots));
+    final free = selected == null ? const <DateTime>[] : _freeSlots(selected);
+    final calendar = CalendarMonth(
+      month: _month,
+      selected: selected,
+      days: days,
+      onMove: _move,
+      // Another month shows its days; only Today also picks one.
+      onMonth: (date) => date == today
+          ? _select(date)
+          : setState(() {
+              _month = date;
+              _selectedDay = _highlight = null;
+            }),
+      onSelect: (day) {
+        if (day.isAfter(today) && !days.containsKey(day)) {
+          _startDay(day);
+        } else {
+          _select(day);
+        }
+      },
+    );
+    final agenda = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (selected != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => setState(() {
+                _selectedDay = null;
+                _highlight = null;
+              }),
+              style: TextButton.styleFrom(foregroundColor: nf.text),
+              icon: const Icon(Icons.list),
+              label: const Text('All scheduled'),
+            ),
+          ),
+        if (dates.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(Space.md),
+            child: Text(selected == null ? 'Nothing scheduled yet' : 'Nothing on ${DateFormat.MMMEd().format(selected)}'),
+          ),
+        for (final date in dates) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.sm),
+            child: Text(DateFormat.MMMEd().format(date), style: context.text.titleMedium),
+          ),
+          for (final entry in days[date]!)
+            if (selected != null || entry.post.status == PostStatus.scheduled) _row(entry),
+        ],
+        if (free.isNotEmpty)
+          Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
+            for (final at in free)
+              OutlinedButton.icon(
+                onPressed: () => _startDay(selected!, at: at),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(TimeFormatting.of(context, ref).clock(at)),
+              ),
+          ]),
+      ],
+    );
     void newPost() {
       startNewPostInComposer(context, ref);
       context.go(AppSection.compose.path);
     }
 
-    final visible = _selectedDay == null ? scheduled : scheduled.where((p) => dayOf(p.scheduledAt!) == _selectedDay).toList();
-    final byDay = <DateTime, List<Post>>{};
-    for (final p in visible) {
-      byDay.putIfAbsent(dayOf(p.scheduledAt!), () => []).add(p);
-    }
-    final counts = <DateTime, int>{};
-    for (final p in scheduled) {
-      final d = dayOf(p.scheduledAt!);
-      counts[d] = (counts[d] ?? 0) + 1;
-    }
-
-    return PageBody(maxWidth: 980, children: [
-      PageHeader(
-        eyebrow: 'Queue',
-        title: "What's coming up",
-        subtitle: '${scheduled.length} scheduled · ${drafts.length} ${drafts.length == 1 ? 'draft' : 'drafts'}',
-        actions: [PrimaryAction(label: 'New post', icon: Icons.add_rounded, onPressed: newPost, compact: true)],
-      ),
-      const SizedBox(height: Space.md),
-      Row(children: [
-        Icon(Icons.info_outline_rounded, size: 15, color: nf.textFaint),
-        const SizedBox(width: Space.sm),
-        Expanded(child: Text(_howItWorks(), style: context.text.bodySmall?.copyWith(color: nf.textFaint))),
-      ]),
-      const SizedBox(height: Space.xxl),
-      _WeekStrip(
-        start: _weekStart,
-        selected: _selectedDay,
-        counts: counts,
-        onSelect: (d) => setState(() => _selectedDay = _selectedDay == d ? null : d),
-        onShift: (weeks) => setState(() {
-          final next = _weekStart.add(Duration(days: 7 * weeks));
-          final today = dayOf(DateTime.now());
-          _weekStart = next.isBefore(today) ? today : next;
-        }),
-      ),
-      const SizedBox(height: Space.xxl),
-      if (scheduled.isEmpty)
-        EmptyState(
-          title: 'Nothing scheduled yet',
-          body: 'Write a post and pick a time. NEFORUM sends it to every network on schedule, even while it sits in your tray.',
-          action: PrimaryAction(label: 'Write a post', icon: Icons.edit_rounded, onPressed: newPost),
-        )
-      else if (visible.isEmpty)
-        EmptyState(
-          compact: true,
-          icon: Icons.event_busy_outlined,
-          title: 'Nothing on ${DateFormat.MMMMEEEEd().format(_selectedDay!)}',
-          body: 'Pick another day, or tap it again to see everything.',
-        )
-      else
-        for (final e in byDay.entries) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.md),
-            child: Row(children: [
-              Flexible(child: Text(TimeFormatting.of(context, ref).day(e.key), style: context.text.titleLarge)),
-              const SizedBox(width: Space.sm),
-              Text('${e.value.length} ${e.value.length == 1 ? 'post' : 'posts'}', style: context.text.bodySmall?.copyWith(color: nf.textFaint)),
-            ]),
-          ),
-          for (var i = 0; i < e.value.length; i++) _AgendaRow(post: e.value[i], last: i == e.value.length - 1),
-          const SizedBox(height: Space.xl),
-        ],
-      if (drafts.isNotEmpty) ...[
+    return PageBody(
+      children: [
+        PageHeader(
+          eyebrow: 'Queue',
+          title: "What's coming up",
+          subtitle: '${scheduled.length} scheduled / ${drafts.length} ${drafts.length == 1 ? 'draft' : 'drafts'}',
+          actions: [PrimaryAction(label: 'New post', icon: Icons.add_rounded, onPressed: newPost, compact: true)],
+        ),
+        const SizedBox(height: Space.sm),
+        Text(_howItWorks(), style: context.text.bodySmall?.copyWith(color: nf.textMuted)),
         const SizedBox(height: Space.lg),
-        SectionHeader('Drafts', subtitle: 'Saved but not scheduled.', icon: Icons.inventory_2_outlined),
-        const SizedBox(height: Space.md),
-        ResponsiveGrid(
-          minItemWidth: 360,
-          maxColumns: 2,
-          spacing: Space.md,
+        if (context.isCompact) ...[
+          calendar,
+          const SizedBox(height: Space.md),
+          agenda,
+        ] else
+          LayoutBuilder(
+            builder: (context, c) => Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: calendar),
+                const SizedBox(width: Space.md),
+                SizedBox(width: (c.maxWidth * .34).clamp(280.0, 420.0), child: agenda),
+              ],
+            ),
+          ),
+        if (drafts.isNotEmpty) ...[
+          const SizedBox(height: Space.lg),
+          SectionHeader('Drafts', subtitle: 'Saved but not scheduled.', icon: Icons.inventory_2_outlined),
+          const SizedBox(height: Space.md),
+          ResponsiveGrid(
+            minItemWidth: 360,
+            maxColumns: 2,
+            spacing: Space.md,
+            children: [for (final p in drafts) PostCard(post: p, onTap: () => _editPost(context, ref, p), actions: postMenuActions(context, ref, p))],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _row(CalendarEntry entry) {
+    final post = entry.post;
+    final highlight = _highlight == post.id && _selectedDay == dayOf(entry.time);
+    if (highlight && _timer == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _focus.currentContext;
+        if (!mounted || target == null || _timer != null) return;
+        Scrollable.ensureVisible(target, alignment: 0.35, duration: context.motion(Motion.medium));
+        _timer = Timer(const Duration(seconds: 3), () {
+          if (mounted) setState(() => _highlight = null);
+        });
+      });
+    }
+    final risks = post.status == PostStatus.scheduled ? watchPostSignInRisks(ref, post) : null;
+    return AnimatedContainer(
+      key: highlight ? _focus : ValueKey('${post.id}-${entry.time}'),
+      duration: context.motion(Motion.fast),
+      margin: const EdgeInsets.only(bottom: Space.sm),
+      padding: const EdgeInsets.all(Space.xxs),
+      decoration: BoxDecoration(borderRadius: Radii.rLg, color: highlight ? context.nf.accent : context.nf.surfaceSunken),
+      child: PostCard(
+        post: post,
+        showTime: false,
+        onTap: () => showCalendarPreview(context, ref, post),
+        actions: postMenuActions(context, ref, post),
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final p in drafts)
-              PostCard(
-                post: p,
-                onTap: () => _editPost(context, ref, p),
-                actions: postMenuActions(context, ref, p),
-              ),
+            Text(
+              [TimeFormatting.of(context, ref).clock(entry.time), if (entry.multipleDays) 'Same post on multiple days'].join(' / '),
+              style: context.text.labelSmall,
+            ),
+            if (risks != null && risks.isNotEmpty) SignInRiskNotes(risks),
           ],
         ),
-      ],
-    ]);
+      ),
+    );
   }
 
   static String _howItWorks() {
@@ -134,176 +320,5 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     if (Env.isAndroid) return 'Posts go out in the background within a few minutes of their time.';
     if (Env.isDesktop) return 'Keep NEFORUM running (it lives in the tray) and posts go out on time.';
     return 'Scheduled posts go out from the installed app on your phone or computer.';
-  }
-}
-
-class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({required this.start, required this.selected, required this.counts, required this.onSelect, required this.onShift});
-
-  final DateTime start;
-  final DateTime? selected;
-  final Map<DateTime, int> counts;
-  final ValueChanged<DateTime> onSelect;
-  final ValueChanged<int> onShift;
-
-  @override
-  Widget build(BuildContext context) {
-    final nf = context.nf;
-    final today = dayOf(DateTime.now());
-    final days = [for (var i = 0; i < 7; i++) start.add(Duration(days: i))];
-    final arrow = context.isCompact ? 30.0 : 38.0;
-    return Row(children: [
-      ToolButton(icon: Icons.chevron_left_rounded, tooltip: 'Earlier', size: arrow, onPressed: start.isAfter(today) ? () => onShift(-1) : null),
-      const SizedBox(width: Space.xs),
-      Expanded(
-        child: Row(children: [
-          for (final d in days)
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: context.isCompact ? 1.5 : 3),
-                child: _DayCell(
-                  day: d,
-                  count: counts[d] ?? 0,
-                  today: d == today,
-                  selected: selected == d,
-                  onTap: () => onSelect(d),
-                  nf: nf,
-                ),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(width: Space.xs),
-      ToolButton(icon: Icons.chevron_right_rounded, tooltip: 'Later', size: arrow, onPressed: () => onShift(1)),
-    ]);
-  }
-}
-
-class _DayCell extends StatelessWidget {
-  const _DayCell({required this.day, required this.count, required this.today, required this.selected, required this.onTap, required this.nf});
-  final DateTime day;
-  final int count;
-  final bool today;
-  final bool selected;
-  final VoidCallback onTap;
-  final NfColors nf;
-
-  @override
-  Widget build(BuildContext context) {
-    // 1.4.3: the selected fill keeps its white text readable in the dark
-    // theme too, where the plain accent is too light for it.
-    final fg = selected ? nf.onSelectedFill : (today ? nf.accent : nf.text);
-    return Tooltip(
-      message: '${DateFormat.MMMMEEEEd().format(day)}: ${count == 0 ? 'nothing scheduled' : '$count scheduled'}',
-      child: Material(
-        color: selected ? nf.selectedFill : nf.surface,
-        shape: RoundedRectangleBorder(borderRadius: Radii.rMd, side: BorderSide(color: selected ? nf.selectedFill : (today ? nf.accent.withValues(alpha: 0.5) : nf.border))),
-        child: InkWell(
-          borderRadius: Radii.rMd,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.md),
-            child: Column(children: [
-              Text(
-                (context.isCompact ? DateFormat.EEEEE() : DateFormat.E()).format(day).toUpperCase(),
-                style: context.text.labelSmall?.copyWith(color: selected ? Colors.white70 : nf.textFaint, letterSpacing: context.isCompact ? 0 : 1),
-              ),
-              const SizedBox(height: Space.xs),
-              Text('${day.day}', style: context.text.titleLarge?.copyWith(color: fg)),
-              const SizedBox(height: Space.xs),
-              SizedBox(
-                height: 6,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (var i = 0; i < count.clamp(0, 3); i++)
-                    Container(
-                      width: 5,
-                      height: 5,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      decoration: BoxDecoration(color: selected ? Colors.white : nf.accent, shape: BoxShape.circle),
-                    ),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AgendaRow extends ConsumerWidget {
-  const _AgendaRow({required this.post, required this.last});
-  final Post post;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final nf = context.nf;
-    final t = post.scheduledAt!;
-    final format = TimeFormatting.of(context, ref);
-    final soon = t.difference(DateTime.now()).inMinutes < 60;
-    // A network this post may miss says so here, for as long as it holds.
-    final risks = watchPostSignInRisks(ref, post);
-    final footer = risks.isEmpty ? null : SignInRiskNotes(risks);
-    if (context.isCompact) {
-      // Phones: no separate time column; the card shows the time.
-      return Padding(
-        padding: EdgeInsets.only(bottom: last ? 0 : Space.md),
-        child: PostCard(
-          post: post,
-          onTap: () => _editPost(context, ref, post),
-          actions: postMenuActions(context, ref, post),
-          footer: footer,
-        ),
-      );
-    }
-    const timeW = 72.0;
-    const nodeW = 32.0;
-    // The connector line is painted behind the row so no intrinsic sizing is
-    // needed (the card uses LayoutBuilder).
-    return Stack(children: [
-      if (!last)
-        Positioned(
-          left: timeW + nodeW / 2 - 1,
-          top: Space.lg + 11,
-          bottom: 0,
-          child: Container(width: 2, color: nf.hairline),
-        ),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          width: timeW,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            const SizedBox(height: Space.md + 2),
-            Text(format.clock(t), style: monoStyle(context, size: 13, color: nf.text, weight: FontWeight.w600)),
-            if (soon) Text(inFuture(t, use24Hour: format.use24Hour), style: context.text.bodySmall?.copyWith(color: nf.accent, fontSize: 11)),
-          ]),
-        ),
-        SizedBox(
-          width: nodeW,
-          child: Padding(
-            padding: const EdgeInsets.only(top: Space.lg),
-            child: Center(
-              child: Container(
-                width: 11,
-                height: 11,
-                decoration: BoxDecoration(color: soon ? nf.accent : nf.surface, shape: BoxShape.circle, border: Border.all(color: nf.accent, width: 2)),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: last ? 0 : Space.md),
-            child: PostCard(
-              post: post,
-              showTime: false,
-              onTap: () => _editPost(context, ref, post),
-              actions: postMenuActions(context, ref, post),
-              footer: footer,
-            ),
-          ),
-        ),
-      ]),
-    ]);
   }
 }

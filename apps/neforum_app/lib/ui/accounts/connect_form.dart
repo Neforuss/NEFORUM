@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -181,7 +182,7 @@ class _ConnectFormState extends ConsumerState<ConnectForm> {
             )
         : null;
 
-    return Form(
+    return SelectionArea(child: Form(
       key: _form,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -194,7 +195,10 @@ class _ConnectFormState extends ConsumerState<ConnectForm> {
               TierBadge(widget.tier, dense: false),
               // 1.4.2: where to make an account first, for someone with none.
               const SizedBox(height: Space.xs),
-              PlatformSiteLink(d, lead: 'No ${d.name} account yet?'),
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                PlatformSiteLink(d, lead: 'No ${d.name} account yet?'),
+                if (d.homepage != null) GuideCopy(d.homepage!, label: d.name),
+              ]),
             ]),
           ),
           if (d.setupGuide != null)
@@ -232,14 +236,7 @@ class _ConnectFormState extends ConsumerState<ConnectForm> {
             padding: const EdgeInsets.fromLTRB(Space.md, Space.xs, Space.xs, Space.xs),
             child: Row(children: [
               Expanded(child: SelectableText('$redirect', style: monoStyle(context, size: 13, color: nf.text))),
-              ToolButton(
-                icon: Icons.copy_rounded,
-                tooltip: 'Copy',
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: '$redirect'));
-                  if (context.mounted) showToast(context, 'Redirect URI copied', icon: Icons.check_rounded);
-                },
-              ),
+              GuideCopy('$redirect', label: 'redirect URI'),
             ]),
           ),
         ],
@@ -294,7 +291,7 @@ class _ConnectFormState extends ConsumerState<ConnectForm> {
           ),
         ]),
       ]),
-    );
+    ));
   }
 
   Widget _field(ConnectField f) {
@@ -340,6 +337,7 @@ class _ConnectFormState extends ConsumerState<ConnectForm> {
       default:
         final obscure = (f.kind == FieldKind.password || f.secret) && !_revealed.contains(f.key);
         input = TextFormField(
+          contextMenuBuilder: nfEditMenu,
           controller: _text[f.key],
           obscureText: obscure && f.kind != FieldKind.multiline,
           minLines: f.kind == FieldKind.multiline ? 3 : 1,
@@ -369,7 +367,12 @@ class _ConnectFormState extends ConsumerState<ConnectForm> {
                     icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
                     onPressed: () => setState(() => _revealed.contains(f.key) ? _revealed.remove(f.key) : _revealed.add(f.key)),
                   )
-                : null,
+                : !f.secret && f.kind != FieldKind.password && (f.kind == FieldKind.url || RegExp(r'\bids?\b', caseSensitive: false).hasMatch(f.label))
+                    ? ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _text[f.key]!,
+                        builder: (_, value, _) => GuideCopy(value.text, label: f.label),
+                      )
+                    : null,
           ),
         );
     }

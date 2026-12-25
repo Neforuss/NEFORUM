@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -41,8 +42,7 @@ class _MediaHostSectionState extends ConsumerState<MediaHostSection> {
       children: [
         SettingRow(
           title: 'Why this exists',
-          description: 'Instagram and Threads cannot receive uploads: they fetch photos and videos from a public web address. '
-              'NEFORUM can put your media on a host you choose for a few minutes, then remove it where the host allows.',
+          description: 'Instagram and Threads fetch photos and videos from a public web address. NEFORUM puts yours on this host for a few minutes, then removes them where the host allows.',
           trailing: active == null
               ? const StatusPill('Not set up', dense: false)
               : StatusPill('${_short(active)} · ready', tone: Tone.success, icon: Icons.check_rounded, dense: false),
@@ -52,9 +52,7 @@ class _MediaHostSectionState extends ConsumerState<MediaHostSection> {
         if (active != null) ...[
           SettingRow(
             title: 'Fallback host',
-            description: 'If ${_short(active)} can\'t store a file (for example because its server is down), NEFORUM tries this '
-                'host instead, so the post still goes out. Choose one from a different provider: Litterbox and Catbox are run '
-                'by the same people.',
+            description: 'Used when ${_short(active)} can\'t store a file. Choose another provider: Litterbox and Catbox are run by the same people.',
             trailing: fallback == null
                 ? const StatusPill('None', dense: false)
                 : StatusPill('${_short(fallback)} · ready', tone: Tone.success, icon: Icons.check_rounded, dense: false),
@@ -275,10 +273,11 @@ class _HostEditorState extends ConsumerState<_HostEditor> {
           if (chosen.thirdParty)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.md),
-              child: Text('Files go to a service you do not control. Do not use it for anything private.', style: context.text.bodySmall?.copyWith(color: nf.warning)),
+              child: Text('A service you do not control. Not for anything private.', style: context.text.bodySmall?.copyWith(color: nf.warning)),
             ),
           for (final f in chosen.fields) ...[
             TextField(
+  contextMenuBuilder: nfEditMenu,
               controller: _c[f.key],
               obscureText: f.secret && !_revealed.contains(f.key),
               autocorrect: false,

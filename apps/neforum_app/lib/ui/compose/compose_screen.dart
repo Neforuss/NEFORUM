@@ -7,11 +7,9 @@ import 'package:neforum_core/neforum_core.dart' hide Visibility;
 import '../../platform/env.dart';
 import '../../state/composer.dart';
 import '../../state/providers.dart';
-import '../../state/sign_in_risks.dart';
 import '../../theme/backdrop.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/layout.dart';
-import '../accounts/sign_in_risk_notes.dart';
 import '../activity/time_format.dart';
 import '../queue/post_menu.dart';
 import '../router.dart';
@@ -25,6 +23,7 @@ import 'open_in_composer.dart';
 import 'preview_pane.dart';
 import 'publish_progress_sheet.dart';
 import 'publishing_order_sheet.dart';
+import 'ready_check_sheet.dart';
 import 'schedule_sheet.dart';
 import 'target_picker.dart';
 
@@ -47,6 +46,10 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with WidgetsBindi
   _Pane _pane = _Pane.write;
   String? _takingCommand;
   bool _busy = false;
+
+  /// Held from the tap until the run or the ready check ends, so a second
+  /// Post cannot start another publish.
+  bool _publishLock = false;
 
   /// Phones and tablets: the on-screen keyboard is showing.
   bool _keyboardOpen = false;
@@ -124,32 +127,54 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with WidgetsBindi
   }
 
   Future<void> _publish() async {
+    if (_publishLock || _busy) return;
+    _publishLock = true;
+    try {
+      await _publishBody();
+    } finally {
+      _publishLock = false;
+    }
+  }
+
+  Future<void> _publishBody() async {
+    if (ref.read(composerProvider).isEmpty) return;
+    final check = await readReadyCheck(ref);
+    if (!mounted) return;
+    // Read after the check, which looks at files first: the post as it is now.
     final settings = ref.read(settingsProvider);
     final c = ref.read(composerProvider);
-    final r = ref.read(composerReadinessProvider);
-    if (!r.canPublish || c.isEmpty || _busy) return;
-    final targets = r.ready + r.handoff;
-    if (settings.confirmBeforePosting && c.scheduledAt == null) {
+    if (c.isEmpty || check.accountIds.isEmpty) return;
+    var without = const <String>{};
+    if (!check.isClean) {
+      switch (await showReadyCheck(context, ref, check, scheduling: c.scheduledAt != null)) {
+        case ReadyDecision.back:
+          return;
+        case ReadyDecision.rest:
+          without = check.blockedIds;
+        case ReadyDecision.anyway:
+          break;
+      }
+    } else if (settings.confirmBeforePosting && c.scheduledAt == null) {
+      final targets = check.accountIds.length;
       final ok = await confirmDialog(context, title: 'Post to $targets ${targets == 1 ? 'network' : 'networks'}?', message: 'Your post goes out right away.', confirmLabel: 'Post now');
-      if (!ok || !mounted) return;
+      if (!ok) return;
     }
-    // Nothing is scheduled to miss a network without the person being told.
-    if (c.scheduledAt != null && !await confirmSignInRisks(context, ref.read(composerSignInRisksProvider))) return;
     if (!mounted) return;
     setState(() => _busy = true);
     try {
       final actions = ref.read(postActionsProvider);
       if (c.scheduledAt != null) {
-        final when = c.scheduledAt!;
-        await actions.schedule();
+        final saved = await actions.schedule(without: without);
+        final when = saved.scheduledAt ?? c.scheduledAt!;
         if (!mounted) return;
         ref.read(composerProvider.notifier).reset();
         showToast(context, 'Scheduled for ${TimeFormatting.from(settings, context).scheduled(when)}',
-            icon: Icons.event_available_rounded, actionLabel: 'View queue', onAction: () => context.go(AppSection.queue.path));
+            icon: Icons.event_available_rounded, actionLabel: 'View calendar', onAction: () => context.go(Uri(path: AppSection.queue.path,
+                queryParameters: {'day': when.toUtc().toIso8601String(), 'post': saved.id}).toString()));
       } else {
         // publishNow empties the composer once the post is saved; the sheet
         // follows the run, and shows why it stopped if it fails.
-        final future = actions.publishNow();
+        final future = actions.publishNow(without: without);
         if (mounted) {
           // Shown alongside the run; it watches the live progress.
           // ignore: unawaited_futures

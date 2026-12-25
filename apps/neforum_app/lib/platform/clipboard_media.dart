@@ -7,12 +7,14 @@ import 'package:image/image.dart' as img;
 
 import 'env.dart';
 
-/// Pasted files (paths), or a pasted picture as PNG.
+/// Pasted files (paths), a pasted picture as PNG, or (phones) the copied
+/// photos in their own format.
 @immutable
 class PastedMedia {
-  const PastedMedia({this.files = const [], this.png});
+  const PastedMedia({this.files = const [], this.png, this.photos = const []});
   final List<String> files;
   final Uint8List? png;
+  final List<({Uint8List bytes, String mime})> photos;
 }
 
 /// Puts a photo on the system clipboard so it can be pasted into a web
@@ -27,8 +29,7 @@ class PastedMedia {
 /// Browsers and apps read pasted pictures as PNG; on Windows and macOS the
 /// original file rides along for places that accept pasted files and keep
 /// its own format (Linux offers the picture only: there a file list next to
-/// it makes some editors paste the path as text). Reading the clipboard
-/// ([readImage]) is for computers only.
+/// it makes some editors paste the path as text).
 abstract final class ClipboardMedia {
   static const MethodChannel _channel = MethodChannel('neforum/clipboard');
 
@@ -110,17 +111,23 @@ abstract final class ClipboardMedia {
     ]);
   }
 
-  /// What a paste into the composer can attach (Windows, macOS and Linux):
-  /// files copied in Explorer, Finder or a Linux file manager, or a picture
-  /// (a screenshot, "Copy image" in a browser) as PNG bytes. Null when the
-  /// clipboard holds neither.
+  /// What a paste into the composer can attach: files copied in Explorer,
+  /// Finder or a Linux file manager, or a picture (a screenshot, "Copy image"
+  /// in a browser) as PNG bytes; on phones the copied photos. Null when the
+  /// clipboard holds none. Call it only when the person asked to paste: an
+  /// iPhone may ask them to allow it.
   static Future<PastedMedia?> readImage() async {
-    if (!Env.isDesktop) return null;
+    if (!supported) return null;
     try {
       final r = await _channel.invokeMapMethod<String, Object?>('readImage');
       if (r == null || r.isEmpty) return null;
       final files = (r['files'] as List?)?.whereType<String>().toList() ?? const [];
       if (files.isNotEmpty) return PastedMedia(files: files);
+      final photos = [
+        for (final p in (r['photos'] as List?)?.whereType<Map>() ?? const <Map>[])
+          if ((p['bytes'], p['mime']) case (final Uint8List bytes, final String mime) when bytes.isNotEmpty) (bytes: bytes, mime: mime),
+      ];
+      if (photos.isNotEmpty) return PastedMedia(photos: photos);
       final png = r['png'];
       if (png is Uint8List && png.isNotEmpty) return PastedMedia(png: png);
       final dib = r['dib'];

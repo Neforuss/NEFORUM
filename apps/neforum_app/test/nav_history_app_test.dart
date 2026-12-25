@@ -17,9 +17,11 @@ import 'package:neforum_app/state/services.dart';
 import 'package:neforum_app/ui/accounts/add_account_screen.dart';
 import 'package:neforum_app/ui/accounts/connect_form.dart';
 import 'package:neforum_app/ui/compose/rich_text.dart';
+import 'package:neforum_app/ui/queue/queue_screen.dart';
 import 'package:neforum_app/ui/root.dart' show NeforumApp;
 import 'package:neforum_app/ui/router.dart';
 import 'package:neforum_app/widgets/buttons.dart';
+import 'package:neforum_app/widgets/post_card.dart';
 import 'package:neforum_core/neforum_core.dart' show PlatformTier;
 
 class _MemoryStorage implements AppStorage {
@@ -138,6 +140,23 @@ void main() {
       FlutterError.onError = previous;
       expect(errors, isEmpty);
       expect(_chromeButton('Back'), findsOneWidget);
+    });
+
+    // The steps integration_test/back_forward_test.dart takes on a real window.
+    testWidgets('Edit in Queue opens the composer, and Back there never loads that post again', variant: TargetPlatformVariant.only(TargetPlatform.windows), (tester) async {
+      final c = await _start(tester);
+      await _go(tester, c, '/queue');
+      final card = find.descendant(of: find.byType(QueueScreen), matching: find.byWidgetPredicate((w) => w is PostCard && w.post.id == 'demo-post-3'));
+      tester.widget<PostCard>(card).actions.firstWhere((a) => a.label == 'Edit').onSelected();
+      await _settle(tester);
+      expect(_location(c), '/compose');
+      expect(c.read(composerProvider).editingPostId, 'demo-post-3');
+      await _go(tester, c, '/queue');
+      c.read(composerProvider.notifier).reset();
+      await _settle(tester);
+      await _keys(tester, LogicalKeyboardKey.altLeft, LogicalKeyboardKey.arrowLeft);
+      expect(_location(c), '/compose');
+      expect(c.read(composerProvider).editingPostId, isNull);
     });
 
     testWidgets('the tooltip names the keys', variant: TargetPlatformVariant.only(TargetPlatform.windows), (tester) async {
@@ -358,7 +377,10 @@ void main() {
         await tester.enterText(fields.at(i), 'value$i');
       }
       await tester.pump();
-      await tester.tap(find.descendant(of: find.byType(ConnectForm), matching: find.byType(PrimaryAction)));
+      final connect = find.descendant(of: find.byType(ConnectForm), matching: find.byType(PrimaryAction));
+      await tester.ensureVisible(connect); // below the guide's text and its copy buttons
+      await tester.pump();
+      await tester.tap(connect);
       await tester.pump();
     }
 

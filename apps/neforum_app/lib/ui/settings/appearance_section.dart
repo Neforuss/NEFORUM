@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -73,7 +74,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
       ),
       SettingChoice<NavigationChromeStyle>(
         title: 'Navigation bar',
-        description: 'The sidebar, the rail beside the page and the tab bar on phones.',
+        description: 'The sidebar on computers, the tab bar on phones.',
         value: s.navigationChrome,
         options: const [
           (NavigationChromeStyle.brand, 'NEFORUM purple', 'Deep purple in both themes.'),
@@ -110,7 +111,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
       ),
       SettingRow(
         title: 'Density',
-        description: 'Compact puts less space around things, so more fits on the screen.',
+        description: 'Compact fits more on the screen.',
         stackOnCompact: true,
         trailing: SegmentedButton<InterfaceDensity>(
           segments: const [
@@ -125,7 +126,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
       SettingSwitch(
         key: const Key('seamless-surfaces'),
         title: 'Seamless',
-        description: 'No lines around cards, panels, menus and dialogs. Text fields, buttons and selected items keep theirs.',
+        description: 'No lines around cards, panels, menus and dialogs.',
         value: s.seamlessSurfaces,
         onChanged: (v) => n.update((x) => x.copyWith(seamlessSurfaces: v)),
       ),
@@ -133,7 +134,7 @@ class AppearanceSettingsSection extends ConsumerWidget {
       if (Env.isMobile) const _TextSize(),
       SettingSwitch(
         title: 'Compact previews',
-        description: 'Smaller preview cards in the composer, so more of them fit on the screen.',
+        description: 'Smaller preview cards in the composer.',
         value: s.compactPreviews,
         onChanged: (v) => n.update((x) => x.copyWith(compactPreviews: v)),
       ),
@@ -246,7 +247,7 @@ class CustomAccentDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColorChoiceDialog(
         title: 'Your accent color',
-        description: 'Pick a color on the wheel or below it, or type its hex code. NEFORUM adjusts it where needed so text stays readable.',
+        description: 'Adjusted where needed so text stays readable.',
         initial: initial,
         preview: (context, color) {
           final nf = context.nf;
@@ -264,7 +265,7 @@ class CustomAccentDialog extends StatelessWidget {
             ]),
             if (adjusted) ...[
               const SizedBox(height: Space.sm),
-              Text('Adjusted a little so text on it and beside it stays readable.', style: context.text.bodySmall),
+              Text('Adjusted a little so text stays readable.', style: context.text.bodySmall),
             ],
           ]);
         },
@@ -278,7 +279,7 @@ Future<int?> pickNavigationChromeColor(BuildContext context, int? current) => sh
       context: context,
       builder: (_) => ColorChoiceDialog(
         title: 'Navigation bar color',
-        description: 'Pick a color on the wheel or below it, or type its hex code. NEFORUM darkens it where needed so the labels stay readable.',
+        description: 'Darkened where needed so the labels stay readable.',
         initial: current,
         presets: const [0xFF16062F, ...CustomAccentDialog.presets, 0xFF000000, 0xFFFFFFFF],
         preview: (context, color) {
@@ -302,8 +303,7 @@ Future<int?> pickNavigationChromeTint(BuildContext context, int? current) => sho
       context: context,
       builder: (_) => ColorChoiceDialog(
         title: 'See-through tint',
-        description: 'The color over what shows through the navigation bar, in place of the page color. NEFORUM softens it where '
-            'needed so the labels stay readable.',
+        description: 'Used instead of the page color. Softened where needed so the labels stay readable.',
         initial: current,
         resetLabel: current == null ? null : 'Use the page color',
         preview: (context, color) {
@@ -428,6 +428,7 @@ class _ColorChoiceDialogState extends State<ColorChoiceDialog> {
     final preview = widget.preview;
     final details = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       TextField(
+  contextMenuBuilder: nfEditMenu,
         controller: _hex,
         decoration: InputDecoration(labelText: 'Hex color', hintText: '#7D00FF', errorText: _error),
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[#0-9a-fA-F]')), LengthLimitingTextInputFormatter(7)],
@@ -553,8 +554,8 @@ class _SeeThroughNavigation extends ConsumerWidget {
     return SettingRow(
       title: 'See-through navigation',
       description: s.picture
-          ? 'Opacity 0% shows all of your background picture. NEFORUM covers it more where the labels need it.'
-          : 'Opacity 0% shows the page color. Blur frosts a background picture, when you set one below.',
+          ? '0% shows all of your background picture, except where the labels need more.'
+          : '0% shows the page color. Blur frosts a background picture.',
       below: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         slider(
           'Opacity',
@@ -696,7 +697,7 @@ class _BackgroundState extends ConsumerState<_Background> {
     return SettingRow(
       title: 'Background',
       description: supported
-          ? 'A picture of your own behind the pages, on this device only. NEFORUM dims it as much as text needs to stay readable.'
+          ? 'Your own picture behind the pages, on this device only. Dimmed as much as text needs.'
           : 'A picture behind the pages needs the installed app.',
       stackOnCompact: true,
       enabled: supported,
@@ -770,7 +771,7 @@ class _TextSize extends ConsumerWidget {
     final n = ref.read(settingsProvider.notifier);
     return SettingRow(
       title: 'Text size',
-      description: 'Makes text bigger or smaller in NEFORUM, on top of the text size set on this device.',
+      description: 'On top of the text size set on this device.',
       below: Row(children: [
         Expanded(
           child: Slider(
@@ -802,8 +803,7 @@ class _Zoom extends ConsumerWidget {
     final key = Env.isMacOS ? '⌘' : 'Ctrl';
     return SettingRow(
       title: 'Zoom',
-      description: 'Makes everything bigger or smaller on this computer. Shortcuts: $key + to zoom in, $key − to zoom out, '
-          '$key 0 for 100%, or hold $key and turn the mouse wheel.',
+      description: 'Everything on this computer. $key + zooms in, $key − zooms out, $key 0 is 100%. $key and the mouse wheel work too.',
       stackOnCompact: true,
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(

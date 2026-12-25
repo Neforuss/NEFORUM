@@ -557,23 +557,24 @@ On phones, images and videos go through the share sheet to the Reddit app. On a 
 
   @override
   HandoffPlan? buildHandoff(PostVariant variant, {ConnectedAccount? account}) {
-    final sr = subredditFor(variant, account);
+    final username = account?.configString(cfgUsername) ?? '';
+    final profile = username.isNotEmpty ? 'u_$username' : _normalizeSubreddit(account?.handle);
+    final sr = subredditFor(variant, account) ?? profile;
     final title = (variant.title ?? '').trim();
     final link = (variant.link ?? '').trim();
     final hasMedia = variant.hasMedia;
     final isLink = link.isNotEmpty && !hasMedia;
     final body = _bodyFor(variant, isLink ? _Kind.link : _Kind.self);
-    final path = sr != null && _subredditName.hasMatch(sr) && !sr.startsWith('u_') ? '/r/$sr/submit' : '/submit';
-    final intent = Uri.https('www.reddit.com', path, {
-      if (title.isNotEmpty) 'title': title,
-      if (isLink) 'url': link,
-      if (!isLink && body.isNotEmpty) 'text': body,
-    });
+    final path = sr == null || !_subredditName.hasMatch(sr)
+        ? '/submit'
+        : sr.startsWith('u_')
+        ? '/user/${sr.substring(2)}/submit'
+        : '/r/$sr/submit';
+    final intent = Uri.https('www.reddit.com', path, {if (title.isNotEmpty) 'title': title, if (isLink) 'url': link, if (!isLink && body.isNotEmpty) 'text': body});
     final pickCommunity = path == '/submit';
     final steps = <String>[
-      'NEFORUM opens Reddit\'s Create post page${pickCommunity ? '' : ' for r/$sr'} with the title filled in; '
-          'your text is on the clipboard.',
-      if (pickCommunity) 'Choose the community${sr != null && sr.startsWith('u_') ? ' (your profile)' : ''} to post in.',
+      'Check the title and text on Reddit.',
+      if (pickCommunity) 'Choose the community to post in.',
       if (hasMedia) 'Attach your images or video (on phones the share sheet does it).',
       'Paste the text if it is missing, add flair if the community asks for it, and press **Post**.',
     ];
@@ -581,6 +582,8 @@ On phones, images and videos go through the share sheet to the Reddit app. On a 
       platformId: id,
       instructions: [for (var i = 0; i < steps.length; i++) '${i + 1}. ${steps[i]}'].join('\n'),
       webIntent: intent,
+      composerUrl: hasMedia ? Uri.https('www.reddit.com', path, {'type': 'IMAGE'}) : null,
+      composerInstructions: hasMedia ? 'Check the pictures and text, add flair if needed, then press Post.' : null,
       clipboardText: body.isEmpty ? (isLink ? link : title) : body,
       shareText: [if (title.isNotEmpty) title, if (isLink) link else if (body.isNotEmpty) body].join('\n\n'),
       shareFiles: variant.media,

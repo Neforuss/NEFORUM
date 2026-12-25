@@ -70,7 +70,7 @@ class _DataSettingsSectionState extends ConsumerState<DataSettingsSection> {
     final ok = await confirmDialog(
       context,
       title: 'Delete everything?',
-      message: 'This removes every account, key, post, draft, scheduled post and downloaded font from this device. Posts already published stay online. This cannot be undone.',
+      message: 'Removes every account, key, post, draft, scheduled post and downloaded font from this device. Published posts stay online. This cannot be undone.',
       confirmLabel: 'Delete everything',
       destructive: true,
     );
@@ -107,6 +107,7 @@ class _DataSettingsSectionState extends ConsumerState<DataSettingsSection> {
           emojiRecents: const [],
           emojiSkinTone: 0,
           characterFavourites: const [],
+          savedText: const [],
           defaultPlacements: const {},
         ));
     await s.refreshMediaHost();
@@ -133,8 +134,7 @@ class _DataSettingsSectionState extends ConsumerState<DataSettingsSection> {
     return SettingsSection(title: 'Data & privacy', icon: Icons.shield_outlined, children: [
       SettingRow(
         title: 'Everything stays on this device',
-        description: 'NEFORUM has no server, no account and no analytics. Your keys and tokens live in the system keychain. Posts go straight from this device to each network. '
-            'With Sync on, one encrypted file also sits in the storage you chose.',
+        description: 'No server, no NEFORUM account, no analytics. Keys live in the system keychain, and posts go straight to each network. Sync adds one encrypted file in the storage you chose.',
       ),
       SettingRow(
         title: 'Data folder',
@@ -156,7 +156,7 @@ class _DataSettingsSectionState extends ConsumerState<DataSettingsSection> {
       const MoveDeviceRows(),
       SettingRow(
         title: 'Export posts',
-        description: 'A readable JSON file with your posts and account list, without keys (for your records; it cannot be imported).',
+        description: 'A JSON file with your posts and account list, without keys. It cannot be imported.',
         trailing: OutlinedButton.icon(onPressed: _export, icon: const Icon(Icons.download_rounded, size: 18), label: const Text('Export')),
         stackOnCompact: true,
       ),

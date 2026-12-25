@@ -4,12 +4,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cross_file/cross_file.dart';
+import 'package:neforum_app/platform/media_library.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neforum_app/platform/browser_bridge.dart';
-import 'package:neforum_app/platform/browser_bridge_io.dart' show IoBrowserBridge, isPortRefused, parseStartMenuInternet;
+import 'package:neforum_app/platform/browser_bridge_io.dart' show parseBrowserProfiles, IoBrowserBridge, isPortRefused, parseStartMenuInternet;
 import 'package:neforum_app/platform/storage.dart';
 import 'package:neforum_app/platform/ui_bridge.dart';
 import 'package:neforum_app/state/providers.dart';
@@ -293,6 +295,44 @@ void main() {
       });
     });
 
+    test('pathless web images reach the extension with a file extension', () async {
+      final bytes = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+      final library = MediaLibrary(_MemoryStorage(bytes));
+      for (final file in [XFile.fromData(bytes), XFile('data:image/png;base64,${base64Encode(bytes)}')]) {
+        final media = await library.importXFile(file);
+        final job = browserJobMedia([media], library.read).single;
+        expect(job.name, endsWith('.png'));
+        expect(await job.read(), bytes);
+      }
+    });
+
+    test('reads friendly profile names and excludes unsafe folders', () {
+      expect(parseBrowserProfiles('{"profile":{"info_cache":{"Default":{"name":"Me"},"Profile 2":{"name":"Art"},"../bad":{"name":"Other"}}}}'), {
+        'Default': 'Me',
+        'Profile 2': 'Art',
+      });
+    });
+
+    test('only the launched profile gets the job and YouTube stays manual', () async {
+      final one = await pair(), two = await pair();
+      final job = bridge.createJob(
+        platformId: 'youtube_posts',
+        platformName: 'YouTube',
+        url: 'https://youtube.com',
+        hosts: ['youtube.com'],
+        text: 'Hi',
+        scoped: true,
+        autoPost: true,
+      )!;
+      const path = '/v1/job?host=youtube.com&page=page0000aaaa1111';
+      expect((await call('GET', path, token: two)).status, 204);
+      final routed = '$path&route=${job.id}';
+      final result = await call('GET', routed, token: one);
+      expect(result.json['autoPost'], false);
+      expect((await call('GET', routed, token: two)).status, 204);
+      expect((await call('POST', '/v1/job/${job.id}/result', token: two, body: {'status': 'filled'})).status, 404);
+    });
+
     test('preferred: only browsers set to the program the page was opened in fill it in on their own', () async {
       final chrome = await pair('Chrome');
       final firefox = await pair('Firefox');
@@ -430,7 +470,7 @@ void main() {
         details: BrowserJobDetails.fromVariant(variant),
       );
       final j = (await call('GET', '/v1/job?host=www.youtube.com&page=page0000aaaa1111', token: token)).json;
-      expect(j['autoPost'], isTrue);
+      expect(j['autoPost'], isFalse, reason: 'a channel URL alone cannot confirm the signed-in channel');
       expect(j['parts'], ['Which is the capital?', 'Answer below.']);
       expect(j['description'], 'Which is the capital?');
       expect(j['tags'], ['quiz', 'geography']);
@@ -587,7 +627,7 @@ void main() {
       final chrome = manifest('chrome');
       final firefox = manifest('firefox');
       expect(firefox['version'], chrome['version']);
-      expect(chrome['version'], '1.1.6');
+      expect(chrome['version'], '1.1.7');
       final matches = [for (final m in (chrome['content_scripts'] as List).single['matches'] as List) m as String];
       expect((firefox['content_scripts'] as List).single['matches'], matches);
       bool matched(String host) => matches.any((m) => m == 'https://$host/*' || (m.startsWith('https://*.') && host.endsWith(m.substring(10, m.length - 2))));
@@ -1034,8 +1074,8 @@ HKEY_CURRENT_USER\SOFTWARE\Clients\StartMenuInternet\NoCommand
     await tester.pump();
 
     expect(find.text('Ports blocked'), findsOneWidget);
-    expect(find.textContaining('NEFORUM could not open ports 52772 to 52779 and 41772 to 41779: Windows refused them.'), findsOneWidget);
-    expect(find.textContaining('Hyper-V (used by WSL, Docker and Windows Sandbox)'), findsOneWidget);
+    expect(find.textContaining('Windows refused ports 52772 to 52779 and 41772 to 41779.'), findsOneWidget);
+    expect(find.textContaining('Hyper-V (WSL, Docker, Windows Sandbox)'), findsOneWidget);
     expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Pair a browser')).onPressed, isNull, reason: 'nothing to pair with');
 
     await tester.runAsync(bridge.dispose);
@@ -1280,6 +1320,23 @@ HKEY_CURRENT_USER\SOFTWARE\Clients\StartMenuInternet\NoCommand
     await tester.pumpAndSettle(const Duration(seconds: 2));
     expect(choice, HandoffChoice.posted, reason: 'the sheet closed itself as posted');
 
+    launcher.choices = {'Default': 'Personal', 'Profile 2': 'Creator'};
+    await tester.tap(find.text('Show'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open YouTube Posts'), findsNothing);
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile 2'), findsNothing);
+    await tester.tap(find.text('Creator').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    await open();
+    expect(launcher.profile, 'Profile 2');
+    expect(launcher.opened.last, (_chrome.id, '$url#neforum=${bridge.job!.id}'));
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+
     // None can start: the default browser, and any paired browser fills in.
     launcher.gone.add(_chrome.id);
     await open();
@@ -1291,6 +1348,38 @@ HKEY_CURRENT_USER\SOFTWARE\Clients\StartMenuInternet\NoCommand
     await tester.runAsync(bridge.dispose);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Reddit remembers recent choices but defaults back to the profile', (tester) async {
+    final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('neforum-reddit-')))!;
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final storage = _MemoryStorage(null, dir.path);
+    final services = (await tester.runAsync(() => AppServices.create(demo: false, storage: storage)))!;
+    final account = ConnectedAccount(id: 'alice', platformId: 'reddit', tier: PlatformTier.handoff, displayName: 'Alice',
+        config: const {'username': 'alice'}, createdAt: DateTime(2026));
+    final post = Post(id: 'p', text: 'Hello', createdAt: DateTime(2026), updatedAt: DateTime(2026));
+    const variant = PostVariant(text: 'Hello', title: 'Title');
+    final plan = services.registry.byId('reddit')!.buildHandoff(variant, account: account)!;
+    await storage.writeJson(routeKey('alice'), {'recent': 'cats'});
+    Future<void> show() async {
+      await tester.pumpWidget(ProviderScope(
+        overrides: [servicesProvider.overrideWithValue(services)],
+        child: MaterialApp(theme: buildTheme(Brightness.light, AccentChoice.neforum),
+          home: Scaffold(body: HandoffSheet(plan: plan, post: post, account: account, variant: variant))),
+      ));
+      await tester.pumpAndSettle();
+    }
+    await show();
+    await tester.tap(find.text('Your profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('r/cats'));
+    await tester.pumpAndSettle();
+    expect(find.text('r/cats'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await show();
+    expect(find.text('Your profile'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(services.browserBridge.dispose);
   });
 
   testWidgets('hand-off: with a paired browser, Tumblr opens its full composer instead of the text-only share tool',
@@ -1383,6 +1472,16 @@ class _FakeLauncher extends BrowserLauncher {
   _FakeLauncher({this.installed = const [_chrome, _edge, _firefox, _helium]});
   final List<InstalledBrowser> installed;
   final Set<String> gone = {};
+  String? profile;
+  @override
+  Future<bool> openProfile(String id, Uri url, String profile) async {
+    this.profile = profile;
+    return open(id, url);
+  }
+
+  Map<String, String> choices = {};
+  @override
+  Future<Map<String, String>> profiles(String id) async => choices;
   final List<(String, String)> opened = [];
 
   @override

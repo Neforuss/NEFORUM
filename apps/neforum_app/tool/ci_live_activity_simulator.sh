@@ -214,9 +214,16 @@ probe_said() {
 
 # Another app in front sends ours away, and the island shows the compact pill.
 xcrun simctl launch "$UDID" com.apple.Preferences
-sleep 4
-xcrun simctl io "$UDID" screenshot "$OUT/island-compact.png"
-"$OUT/read_text" "$OUT/island-compact.png" | tee "$OUT/island-compact.txt"
+# The pill opens with an animation that hides the count's first digit until it ends,
+# over 4 s on a slow machine (the 1.5.0 pull request run). So it is read again for a
+# few seconds, well inside the 45 s stale date; a count cut off for good still fails.
+for _ in $(seq 1 5); do
+  sleep 4
+  xcrun simctl io "$UDID" screenshot "$OUT/island-compact.png"
+  "$OUT/read_text" "$OUT/island-compact.png" > "$OUT/island-compact.txt"
+  if shows_count "$OUT/island-compact.txt" || [ $(( $(date +%s) - STARTED )) -ge 28 ]; then break; fi
+done
+cat "$OUT/island-compact.txt"
 # The count at all times: a failure adds the red badge beside it, never replaces it.
 shows_count "$OUT/island-compact.txt" || { echo "The compact island did not show the count $COUNT during a run with a failure"; exit 1; }
 "$OUT/island_pixels" "$OUT/island-compact.png" --require right.red --forbid left.orange | tee "$OUT/island-compact-colours.txt" \

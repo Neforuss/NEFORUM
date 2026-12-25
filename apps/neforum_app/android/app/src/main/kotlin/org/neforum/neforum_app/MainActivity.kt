@@ -59,6 +59,7 @@ class MainActivity : FlutterActivity() {
             // Dart goes on with no Activity: these must fail cleanly instead of using a
             // dead one. A hidden run hands nothing off, and a sync still reaches its file.
             MethodChannel(messenger, ShareChannel.NAME).setMethodCallHandler(null)
+            MethodChannel(messenger, IncomingShareChannel.NAME).setMethodCallHandler(null)
             MethodChannel(messenger, ClipboardChannel.NAME).setMethodCallHandler(null)
             // It reads through the Activity: with none, Dart treats access as unread.
             MethodChannel(messenger, NotificationAccessChannel.NAME).setMethodCallHandler(null)
@@ -90,6 +91,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result -> handleSyncFolder(call, result) }
         // Hand-offs: sharing straight into an app, and photos on the clipboard.
         ShareChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
+        IncomingShareChannel.register(flutterEngine.dartExecutor.binaryMessenger)
         ClipboardChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
         NotificationAccessChannel(this).register(flutterEngine.dartExecutor.binaryMessenger)
         // A kept engine has its compositor still, perhaps in the middle of an export.

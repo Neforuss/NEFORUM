@@ -17,6 +17,7 @@ import 'package:neforum_app/media/aligned_text.dart';
 import 'package:neforum_app/media/caption_overlay.dart';
 import 'package:neforum_app/media/caption_style.dart';
 import 'package:neforum_app/media/photo_pixels.dart';
+import 'package:neforum_app/media/photo_text.dart';
 import 'package:neforum_app/media/render_parameters.dart';
 import 'package:neforum_app/media/text_card.dart';
 import 'package:neforum_app/media/text_card_background.dart';
@@ -32,6 +33,7 @@ import 'package:neforum_app/state/settings.dart';
 import 'package:neforum_app/state/text_cards.dart';
 import 'package:neforum_app/ui/compose/caption_editor_sheet.dart';
 import 'package:neforum_app/ui/compose/card_background_sheet.dart';
+import 'package:neforum_app/ui/compose/photo_editor.dart';
 import 'package:neforum_app/ui/compose/rich_text.dart';
 import 'package:neforum_app/ui/root.dart';
 import 'package:neforum_app/ui/router.dart';
@@ -1006,26 +1008,26 @@ void main() {
       await tester.tap(find.text('Caption on photo').first);
       await settle(tester);
       expect(c.read(composerProvider).captionOnPhoto['tiktok'], isTrue, reason: 'the pill turns it on and opens the editor');
-      expect(find.byType(CaptionEditorSheet), findsOneWidget);
+      expect(find.byType(PhotoEditor), findsOneWidget);
+      PhotoText text() => photoTextOf(c.read(composerProvider).media.single)!;
 
-      await tester.ensureVisible(find.byKey(const Key('caption-placement-blockAbove')));
-      await tester.tap(find.byKey(const Key('caption-placement-blockAbove')));
+      await tester.ensureVisible(find.byKey(const Key('photo-place-blockAbove')));
+      await tester.tap(find.byKey(const Key('photo-place-blockAbove')));
       await settle(tester);
-      expect(CaptionStyle.fromJson(c.read(composerProvider).captionStyle).placement, CaptionPlacement.blockAbove);
+      expect((text().style.placement, text().caption), (CaptionPlacement.blockAbove, true));
       expect(find.byType(CaptionBlockFrame), findsWidgets);
       // 1.4.1: the editor's preview is TikTok's 9:16 frame, as the post's
       // preview is (1.4.0 stretched it, so the two laid the words out apart).
-      final inEditor = tester.getSize(find.descendant(of: find.byType(CaptionEditorSheet), matching: find.byType(CaptionBlockFrame)).first);
+      final inEditor = tester.getSize(find.descendant(of: find.byType(PhotoEditor), matching: find.byType(CaptionBlockFrame)).first);
       expect(inEditor.width / inEditor.height, closeTo(9 / 16, 0.01), reason: 'editor preview $inEditor');
 
-      await tester.enterText(find.byKey(const Key('caption-words')), 'Out now');
-      await tester.ensureVisible(find.byKey(const Key('caption-background-solid')));
-      await tester.tap(find.byKey(const Key('caption-background-solid')));
+      await tester.enterText(find.byKey(const Key('photo-text')), 'Out now');
+      await tester.ensureVisible(find.byKey(const Key('photo-behind-solid')));
+      await tester.tap(find.byKey(const Key('photo-behind-solid')));
       await settle(tester);
-      final style = CaptionStyle.fromJson(c.read(composerProvider).captionStyle);
-      expect((style.text, style.background), ('Out now', CaptionBackground.solid));
+      expect((text().words, text().style.background), ('Out now', CaptionBackground.solid));
       final preview = c.read(composerPreviewsProvider).single;
-      expect(preview.issues.where((i) => i.code == 'media.caption_photo').single.message, contains('block above'));
+      expect(preview.issues.where((i) => i.code == 'media.caption_photo').single.message, contains('on a photo'));
 
       await tester.tap(find.text('Done'));
       await settle(tester);
@@ -1033,7 +1035,7 @@ void main() {
       final copy = saved.media.singleWhere(isCaptionedCopy);
       expect((copy.width, copy.height), (1080, 1920));
       c.read(composerProvider.notifier).load(saved);
-      expect(CaptionStyle.fromJson(c.read(composerProvider).captionStyle).text, 'Out now', reason: 'read back when the post is edited again');
+      expect(text().words, 'Out now', reason: 'read back when the post is edited again');
       await finish(tester);
     });
 

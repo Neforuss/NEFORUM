@@ -32,7 +32,10 @@ Future<bool> automaticPostingApplies(AppServices s, ConnectedAccount account) as
 
 /// [automaticPostingApplies] with the account list at hand, for the UI.
 bool automaticPostingAppliesTo(AppServices s, ConnectedAccount account, Iterable<ConnectedAccount> accounts) =>
-    s.extensionFillsHandoffs && s.settings.postsHandoffAutomatically(account.platformId) && !accounts.any((a) => a.platformId == account.platformId && a.id != account.id);
+    // Reddit needs a destination and YouTube cannot confirm the active channel.
+    account.platformId != 'reddit' && account.platformId != 'youtube_posts' &&
+    s.extensionFillsHandoffs && s.settings.postsHandoffAutomatically(account.platformId) &&
+    !accounts.any((a) => a.platformId == account.platformId && a.id != account.id);
 
 /// What a hand-off whose automatic posting ended without a confirmed post
 /// leaves for the user to check before posting it by hand
@@ -276,6 +279,7 @@ class AutomaticHandoff {
       }
     }));
 
+    String? profile;
     BrowserJob? makeJob(String? target) => bridge.createJob(
           platformId: account.platformId,
           platformName: descriptor.name,
@@ -289,16 +293,27 @@ class AutomaticHandoff {
           quickPost: _s.settings.browserQuickPost,
           autoPost: true,
           details: BrowserJobDetails.fromVariant(variant),
+          scoped: profile != null,
           target: target,
         );
     try {
       if (cancellation?.isCancelled ?? false) return const _Attempt(_Outcome.cancelled);
       final first = _s.settings.browserOpenInFirst ? await bridge.firstChoice() : null;
+      if (first != null) {
+        final profiles = await BrowserBridge.profiles(first.program.id);
+        if (profiles.length > 1) {
+          final route = await loadRoute(_s.storage, account.id);
+          if (route['app'] != first.program.id || !profiles.containsKey(route['profile'])) return const _Attempt(_Outcome.unreported);
+          profile = route['profile'];
+        }
+      }
+      if (cancelled) return const _Attempt(_Outcome.cancelled);
+      if (bridge.job != null) return const _Attempt(_Outcome.unreported);
       job = makeJob(first?.program.id);
       if (job == null) return const _Attempt(_Outcome.unreported);
       wait(firstReport, const _Attempt(_Outcome.unreported));
-      var opened = first != null && await BrowserBridge.openInBrowser(first.program.id, url);
-      if (!opened) {
+      var opened = first != null && await BrowserBridge.openInBrowser(first.program.id, profile == null ? url : profileLaunchUrl(url, job), profile: profile);
+      if (!opened && profile == null) {
         // That browser would not start: the default one, and any browser fills in.
         if (first != null) job = makeJob(null);
         opened = job != null && await _openDefault(url);

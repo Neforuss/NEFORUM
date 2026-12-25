@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -139,6 +140,7 @@ class _ArticleFieldsPanelState extends ConsumerState<ArticleFieldsPanel> {
             controller: _title,
             onChanged: notifier.setTitle,
             child: TextField(
+              contextMenuBuilder: nfEditMenu,
               key: const ValueKey('article-title'),
               controller: _title,
               onChanged: notifier.setTitle,
@@ -151,6 +153,7 @@ class _ArticleFieldsPanelState extends ConsumerState<ArticleFieldsPanel> {
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.md),
           child: TextField(
+            contextMenuBuilder: nfEditMenu,
             key: const ValueKey('article-subtitle'),
             controller: _subtitle,
             style: t.titleMedium?.copyWith(color: nf.textMuted),
@@ -213,6 +216,7 @@ class _ArticleFieldsPanelState extends ConsumerState<ArticleFieldsPanel> {
               ]),
               const SizedBox(height: Space.md),
               TextField(
+  contextMenuBuilder: nfEditMenu,
                 key: const ValueKey('article-excerpt'),
                 controller: _excerpt,
                 minLines: 1,
@@ -222,6 +226,7 @@ class _ArticleFieldsPanelState extends ConsumerState<ArticleFieldsPanel> {
               ),
               const SizedBox(height: Space.md),
               TextField(
+  contextMenuBuilder: nfEditMenu,
                 key: const ValueKey('article-slug'),
                 controller: _slug,
                 style: monoStyle(context, size: 13),
@@ -259,6 +264,7 @@ class _ArticleFieldsPanelState extends ConsumerState<ArticleFieldsPanel> {
                 SizedBox(
                   width: compact ? double.infinity : 220,
                   child: TextField(
+                    contextMenuBuilder: nfEditMenu,
                     key: const ValueKey('article-tag-input'),
                     controller: _tag,
                     decoration: const InputDecoration(labelText: 'Add tags', hintText: 'travel, photography', isDense: true),
@@ -271,6 +277,7 @@ class _ArticleFieldsPanelState extends ConsumerState<ArticleFieldsPanel> {
               ]),
               const SizedBox(height: Space.md),
               TextField(
+  contextMenuBuilder: nfEditMenu,
                 key: const ValueKey('article-canonical'),
                 controller: _canonical,
                 keyboardType: TextInputType.url,

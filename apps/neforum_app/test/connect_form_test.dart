@@ -12,6 +12,7 @@ import 'package:neforum_app/state/services.dart';
 import 'package:neforum_app/theme/app_theme.dart';
 import 'package:neforum_app/theme/tokens.dart';
 import 'package:neforum_app/ui/accounts/connect_form.dart';
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
 class _MemoryStorage implements AppStorage {
@@ -78,6 +79,10 @@ void main() {
     ));
     await tester.pump();
     final fields = find.byType(TextFormField);
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      final inner = find.descendant(of: fields.at(i), matching: find.byType(TextField));
+      expect(tester.widget<TextField>(inner).contextMenuBuilder, nfEditMenu);
+    }
     for (var i = 0; i < fields.evaluate().length; i++) {
       await tester.enterText(fields.at(i), 'value$i');
     }

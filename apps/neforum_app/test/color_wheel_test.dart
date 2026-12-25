@@ -270,7 +270,7 @@ void main() {
       final fill = (button.decoration! as BoxDecoration).color!;
       expect(fill, accentShadesOf(Color(picked)).light);
       expect(contrastRatio(Colors.white, fill), greaterThanOrEqualTo(4.5));
-      expect(find.text('Adjusted a little so text on it and beside it stays readable.'), findsOneWidget);
+      expect(find.text('Adjusted a little so text stays readable.'), findsOneWidget);
     });
 
     testWidgets('the dialog meets the tap target and label guidelines', (tester) async {

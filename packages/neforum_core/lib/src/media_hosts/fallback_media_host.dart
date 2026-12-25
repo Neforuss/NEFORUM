@@ -13,7 +13,7 @@ import 'media_host.dart';
 /// A file goes straight to [fallback] when it is larger than [main] accepts.
 /// [main] has already retried outages once (see `guardedUpload`), so any
 /// failure left over moves on to [fallback].
-class FallbackMediaHost implements MediaHost, DescribesVerify {
+class FallbackMediaHost implements MediaHost, DescribesVerify, HasSecondHost {
   FallbackMediaHost(this.main, this.fallback, {this.onFallback, Logger? log}) : _log = log ?? Logger('media-host');
 
   final MediaHost main;
@@ -77,6 +77,19 @@ class FallbackMediaHost implements MediaHost, DescribesVerify {
       throw _both(first, '$e', true);
     }
   }
+
+  /// [main] has the file, but a network could not download it from there. A
+  /// file already on [fallback] is there because [main] did not take it.
+  @override
+  Future<HostedMedia?> uploadElsewhere(HostedMedia hosted, MediaAttachment media, Uint8List bytes, {Duration? ttl, NeforumHttp? via}) async {
+    if (hosted.hostId.endsWith(fallbackMark) || !_fits(fallback, bytes.length)) return null;
+    final second = await fallback.upload(media, bytes, ttl: ttl, via: via);
+    _report('A network could not download ${_label(media)} from ${main.name}, so ${fallback.name} stored it.');
+    return _marked(second);
+  }
+
+  @override
+  String hostNameOf(HostedMedia hosted) => hosted.hostId.endsWith(fallbackMark) ? fallback.name : main.name;
 
   MediaHostException _both(MediaHostException first, String second, bool secondTemporary) => MediaHostException(
         'Neither media host could store the file. ${first.message} The fallback, ${fallback.name}: $second',

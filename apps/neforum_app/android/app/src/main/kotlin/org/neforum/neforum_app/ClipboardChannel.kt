@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
  * takes pasted pictures. The PNG is written to NEFORUM's cache (replacing the
  * previous one) and the clipboard holds its HandoffFileProvider address;
  * Android lets the app that pastes it read it. Answers true when it is on
- * the clipboard.
+ * the clipboard. "readImage" gives the copied photos to "Paste photo".
  */
 class ClipboardChannel(private val activity: Activity) {
     private val io = Executors.newSingleThreadExecutor()
@@ -27,12 +27,14 @@ class ClipboardChannel(private val activity: Activity) {
 
     companion object {
         const val NAME = "neforum/clipboard"
+        private const val MAX_PHOTOS = 20
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "copyImage" -> copyImage(call, result)
             "copyHtml" -> copyHtml(call, result)
+            "readImage" -> readImage(result)
             else -> result.notImplemented()
         }
     }
@@ -52,6 +54,40 @@ class ClipboardChannel(private val activity: Activity) {
             result.success(true)
         } catch (e: Exception) {
             result.success(false)
+        }
+    }
+
+    /** The photos on the clipboard, up to 20, or null when there are none. */
+    private fun readImage(result: MethodChannel.Result) {
+        val clip = try {
+            (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
+        } catch (e: Exception) {
+            null
+        }
+        val uris = if (clip == null) emptyList() else (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+        if (uris.isEmpty()) {
+            result.success(null)
+            return
+        }
+        io.execute {
+            val photos = ArrayList<Map<String, Any>>()
+            for (uri in uris) {
+                if (photos.size == MAX_PHOTOS) break
+                // Only what another app shares: a file:// address on the
+                // clipboard could name one of NEFORUM's own files.
+                if (uri.scheme != "content") continue
+                try {
+                    val mime = activity.contentResolver.getType(uri) ?: continue
+                    if (!mime.startsWith("image/")) continue
+                    val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: continue
+                    if (bytes.isNotEmpty()) photos.add(mapOf("bytes" to bytes, "mime" to mime))
+                } catch (e: Exception) {
+                    // Gone, or the app that copied it no longer shares it.
+                } catch (e: OutOfMemoryError) {
+                    break
+                }
+            }
+            activity.runOnUiThread { result.success(if (photos.isEmpty()) null else mapOf("photos" to photos)) }
         }
     }
 

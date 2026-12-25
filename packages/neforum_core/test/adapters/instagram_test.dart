@@ -390,6 +390,152 @@ void main() {
       expect(reports.single, contains('Litterbox failed, so Fake host stored'));
     });
 
+    // 1.5: Instagram sometimes gives up downloading a file from a slow host.
+    group('Instagram could not download the file', () {
+      const tookTooLong = 2207003, notFetched = 2207052;
+
+      /// Instagram refuses [urls] whose host is in [slow] for the first [times]
+      /// tries of each, when the container is made or ([onPoll]) once it is
+      /// checked.
+      ({List<String> urls, List<int> publishes, AdapterContext ctx}) instagram(MediaHost host,
+          {required int subcode, Set<String> slow = const {'cdn.example.test'}, int times = 99, bool onPoll = false}) {
+        final urls = <String>[];
+        final publishes = <int>[];
+        final failures = <String, int>{};
+        final broken = <String>{};
+        final ctx = testContext(
+          mediaHost: host,
+          handler: (r) async {
+            final p = r.url.path;
+            if (p.endsWith('/media_publish')) {
+              publishes.add(1);
+              return _json({'id': 'M1'});
+            }
+            if (p.endsWith('/media')) {
+              final body = bodyOf(r);
+              final url = (body['image_url'] ?? body['video_url']) as String?;
+              final id = 'C${urls.length}${url == null ? 'P' : ''}';
+              if (url == null) return _json({'id': id});
+              urls.add(url);
+              if (slow.contains(Uri.parse(url).host) && (failures[url] = (failures[url] ?? 0) + 1) <= times) {
+                if (!onPoll) return _graphError(-2, subcode: subcode, message: 'Timeout');
+                broken.add(id);
+              }
+              return _json({'id': id});
+            }
+            if (p.startsWith('/v25.0/C')) {
+              return broken.contains(p.split('/').last)
+                  ? _json({'status_code': 'ERROR', 'status': 'Error: Media upload has failed with error code $subcode'})
+                  : _json({'status_code': 'FINISHED'});
+            }
+            return _json({'permalink': 'https://www.instagram.com/p/a/'});
+          },
+        );
+        return (urls: urls, publishes: publishes, ctx: ctx);
+      }
+
+      final photo = PostVariant(text: 'x', media: [fakeImage()]);
+
+      for (final onPoll in [false, true]) {
+        test('it is asked once more for the same file (${onPoll ? 'while processing' : 'on creation'})', () async {
+          final host = FakeMediaHost();
+          final ig = instagram(host, subcode: tookTooLong, times: 1, onPoll: onPoll);
+          final res = await adapter.publish(photo, apiAccount(), apiSecrets, ig.ctx);
+          expect(res.success, isTrue, reason: '${res.error}');
+          expect(ig.urls, ['https://cdn.example.test/img1', 'https://cdn.example.test/img1']);
+          expect(host.uploaded, hasLength(1), reason: 'not uploaded again');
+          expect(ig.publishes, hasLength(1));
+          expect(slept, contains(InstagramAdapter.containerRetryDelay));
+        });
+      }
+
+      test('then for a copy on the fallback host, and both copies are deleted', () async {
+        final main = FakeMediaHost();
+        final backup = _SecondHost();
+        final reports = <String>[];
+        final ig = instagram(FallbackMediaHost(main, backup, onFallback: reports.add), subcode: notFetched);
+        final res = await adapter.publish(photo, apiAccount(), apiSecrets, ig.ctx);
+        expect(res.success, isTrue, reason: '${res.error}');
+        expect(ig.urls.map((u) => Uri.parse(u).host), ['cdn.example.test', 'cdn.example.test', 'second.example.test']);
+        expect(ig.publishes, hasLength(1));
+        expect(main.deleted, hasLength(1));
+        expect(backup.deleted, hasLength(1));
+        expect(reports.single, contains('second host stored it'));
+      });
+
+      test('only the file with the problem moves in a carousel', () async {
+        final main = FakeMediaHost();
+        final backup = _SecondHost();
+        var first = true;
+        final hosts = FallbackMediaHost(main, backup);
+        final urls = <String>[];
+        final ctx = testContext(
+          mediaHost: hosts,
+          handler: (r) async {
+            final p = r.url.path;
+            if (p.endsWith('/media_publish')) return _json({'id': 'M1'});
+            if (p.endsWith('/media')) {
+              final url = bodyOf(r)['image_url'] as String?;
+              if (url != null) urls.add(url);
+              if (url == 'https://cdn.example.test/b') {
+                first = false;
+                return _graphError(-2, subcode: tookTooLong);
+              }
+              return _json({'id': 'C1'});
+            }
+            return _json({'status_code': 'FINISHED', 'permalink': 'https://www.instagram.com/p/a/'});
+          },
+        );
+        final res = await adapter.publish(PostVariant(text: 'x', media: [fakeImage(id: 'a'), fakeImage(id: 'b')]), apiAccount(), apiSecrets, ctx);
+        expect(res.success, isTrue, reason: '${res.error}');
+        expect(first, isFalse);
+        expect(urls, ['https://cdn.example.test/a', 'https://cdn.example.test/b', 'https://cdn.example.test/b', 'https://second.example.test/b']);
+        expect(backup.uploaded.single.id, 'b');
+      });
+
+      test('without a fallback host it fails in words that say what to do, and nothing is published', () async {
+        final host = FakeMediaHost();
+        final ig = instagram(host, subcode: tookTooLong);
+        final res = await adapter.publish(photo, apiAccount(), apiSecrets, ig.ctx);
+        expect(res.error!.kind, PublishErrorKind.network);
+        expect(res.error!.retryable, isTrue);
+        expect(res.error!.message, startsWith('Instagram could not download your photo from Fake host, twice.'));
+        expect(res.error!.message, contains('Settings > Media hosting'));
+        expect(res.error!.raw, contains('2207003'));
+        expect(ig.urls, hasLength(2));
+        expect(ig.publishes, isEmpty);
+        expect(host.deleted, hasLength(1));
+      });
+
+      test('a fallback host that is down leaves Instagram\'s own error', () async {
+        final ig = instagram(FallbackMediaHost(FakeMediaHost(), _DownHost()), subcode: tookTooLong);
+        final res = await adapter.publish(photo, apiAccount(), apiSecrets, ig.ctx);
+        expect(res.error!.message, startsWith('Instagram could not download your photo from Fake host, twice.'));
+        expect(ig.publishes, isEmpty);
+      });
+
+      test('other errors are not repeated, and publishing never is', () async {
+        final ig = instagram(FakeMediaHost(), subcode: 2207009);
+        final res = await adapter.publish(photo, apiAccount(), apiSecrets, ig.ctx);
+        expect(res.error!.kind, PublishErrorKind.validation);
+        expect(ig.urls, hasLength(1));
+
+        var publishes = 0;
+        final ctx = testContext(
+          mediaHost: FakeMediaHost(),
+          handler: (r) async {
+            if (r.url.path.endsWith('/media_publish')) {
+              publishes++;
+              return _graphError(-2, subcode: tookTooLong);
+            }
+            return _json(r.url.path.endsWith('/media') ? {'id': 'C1'} : {'status_code': 'FINISHED'});
+          },
+        );
+        expect((await adapter.publish(photo, apiAccount(), apiSecrets, ctx)).success, isFalse);
+        expect(publishes, 1);
+      });
+    });
+
     test('carousel of image + video: children, polling, parent, publish', () async {
       final calls = <http.Request>[];
       var videoPolls = 0;
@@ -717,4 +863,16 @@ class _DownHost extends _FailingHost {
 
   @override
   String get name => 'Litterbox';
+}
+
+/// The fallback host of the download tests, at an address of its own.
+class _SecondHost extends FakeMediaHost {
+  @override
+  String get name => 'second host';
+
+  @override
+  Future<HostedMedia> upload(MediaAttachment media, Uint8List bytes, {Duration? ttl, NeforumHttp? via}) async {
+    uploaded.add(media);
+    return HostedMedia(hostId: 'second', url: Uri.parse('https://second.example.test/${media.id}'), deleteHandle: media.id);
+  }
 }

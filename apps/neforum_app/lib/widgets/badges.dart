@@ -50,7 +50,14 @@ class StatusPill extends StatelessWidget {
           Icon(icon, size: dense ? 12 : 13, color: fg),
           SizedBox(width: dense ? 4 : 5),
         ],
-        Text(label, style: context.text.labelSmall?.copyWith(color: fg, fontSize: dense ? 10.5 : 11.5, letterSpacing: 0.2)),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.labelSmall?.copyWith(color: fg, fontSize: dense ? 10.5 : 11.5, letterSpacing: 0.2),
+          ),
+        ),
       ]),
     );
   }

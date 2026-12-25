@@ -14,6 +14,7 @@ import '../media/card_design.dart';
 import '../media/card_design_edits.dart' show designWithHandle;
 import '../media/card_renderer.dart' show designedCardDrawsEmphasis;
 import '../media/caption_style.dart';
+import '../media/photo_text.dart';
 import '../media/text_card.dart';
 import '../media/text_card_background.dart';
 import '../platform/notifications.dart';
@@ -27,6 +28,7 @@ import 'captioned_photos.dart';
 import 'composer_draft.dart';
 import 'fitted_photos.dart';
 import 'gif_videos.dart';
+import 'move_schedule.dart';
 import 'notification_state.dart';
 import 'providers.dart';
 import 'publish_result_notices.dart';
@@ -38,6 +40,8 @@ import 'settings.dart';
 import 'shrunk_videos.dart';
 import 'story_placements.dart';
 import 'text_cards.dart';
+
+export 'move_schedule.dart';
 
 const _uuid = Uuid();
 
@@ -943,6 +947,14 @@ class ComposerNotifier extends Notifier<ComposerState> {
   void setTextCardBranded(String platformId, bool branded) =>
       state = state.copyWith(textCardBranded: {...state.textCardBranded, platformId: branded});
   void setCaptionOnPhoto(String platformId, bool on) => state = state.copyWith(captionOnPhoto: {...state.captionOnPhoto, platformId: on});
+
+  /// 1.5: the text on photos (photo editor): [texts] by photo id (null takes
+  /// a photo's text away, a photo not listed keeps its own) and, when given,
+  /// the networks' choices ([ComposerState.captionOnPhoto]).
+  void setPhotoTexts(Map<String, PhotoText?> texts, {Map<String, bool>? networks}) => state = state.copyWith(
+        media: [for (final m in state.media) texts.containsKey(m.id) ? withPhotoText(m, texts[m.id]) : m],
+        captionOnPhoto: networks,
+      );
   void setPoll(PostPoll? poll) => state = poll == null ? state.copyWith(clearPoll: true) : state.copyWith(poll: poll);
   void setDifferentiate(bool on) => state = state.copyWith(differentiate: on);
   void setTextCardAlignment(TextCardAlignment a) => state = state.copyWith(textCardAlignment: a);
@@ -1519,6 +1531,9 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
   // 1.4.1: a network where the card is a choice (YouTube Posts) takes the
   // post's card when another selected network gets one.
   var postMakesCard = false;
+  // 1.5: what this pass resolves is used again below when the post stays as
+  // it is: resolving is most of the work of a preview, on every key typed.
+  final resolvedHere = <String, PostVariant>{};
   if (settings.textCards) {
     for (final a in accounts) {
       if (!c.selected.contains(a.id) || kTextCardChoicePlatforms.contains(a.platformId)) continue;
@@ -1526,6 +1541,7 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
       if (adapter == null) continue;
       final d = adapter.descriptorForAccount(a);
       final v = resolver.resolve(post, withMentionDefault(post.targetFor(a.id)!, a.platformId, settings), d, account: a);
+      resolvedHere[a.id] = v;
       final placement = adapter.supportsStories(a) ? v.placement : PostPlacement.feed;
       if ((placement.includesStory && storyQualifiesForTextCard(d, v, backgroundMediaId: backgroundPhotoId)) ||
           (placement != PostPlacement.story && qualifiesForTextCard(d, v, backgroundMediaId: backgroundPhotoId, everyNetwork: everyNetwork))) {
@@ -1547,7 +1563,9 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
         final words = textCardText(post, t);
         return design == null ? hasEmphasis(words) : designedCardDrawsEmphasis(design, words);
       });
-  post = withCardEmphasis(post, marked: emphasisOnCard);
+  final emphasized = withCardEmphasis(post, marked: emphasisOnCard);
+  if (!identical(emphasized, post)) resolvedHere.clear();
+  post = emphasized;
   // 1.4.3: cards. The classic card's shape; a design draws at each
   // network's own.
   final cardShape = cardDesign == null ? c.textCardStyle.shape : TextCardShape.automatic;
@@ -1558,7 +1576,7 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
     if (adapter == null) continue;
     final target = post.targetFor(a.id)!;
     final d = adapter.descriptorForAccount(a);
-    var variant = resolver.resolve(post, withMentionDefault(target, a.platformId, settings), d, account: a);
+    var variant = resolvedHere[a.id] ?? resolver.resolve(post, withMentionDefault(target, a.platformId, settings), d, account: a);
     final issues = <ValidationIssue>[...variant.issues];
     // Image-only platforms, and stories, get the words as a NEFORUM text
     // card, rendered when the post is saved; preview and check a stand-in for
@@ -1681,7 +1699,15 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
       issues.addAll(audio.notes);
     }
     final firstMedia = variant.media.firstOrNull;
-    if (captionOnPhotoFor(d.id, settings, c.captionOnPhoto) && firstMedia != null && firstMedia.kind == MediaKind.image && !firstMedia.isTextCard) {
+    // 1.5: text set in the photo editor, and where it was left off.
+    if (hasPhotoTexts(c.media)) {
+      final written = wordsOnPhotos(post, target, d, variant.media, captionStyle).length;
+      if (written > 0) {
+        issues.add(captionOnPhotoFor(d.id, settings, c.captionOnPhoto, edited: true)
+            ? ValidationIssue.info('media.caption_photo', 'Your text is written on ${written == 1 ? 'a photo' : '$written photos'} for ${d.name}', field: 'media')
+            : ValidationIssue.info('media.photo_text_off', '${d.name} gets the photos without their text: turn it on in Edit photos', field: 'media'));
+      }
+    } else if (captionOnPhotoFor(d.id, settings, c.captionOnPhoto) && firstMedia != null && firstMedia.kind == MediaKind.image && !firstMedia.isTextCard) {
       issues.add(ValidationIssue.info(
           'media.caption_photo',
           captionStyle.placement == CaptionPlacement.blockAbove
@@ -1769,21 +1795,6 @@ final composerReadinessProvider = Provider<ComposerReadiness>((ref) {
 // Actions
 // ---------------------------------------------------------------------------
 
-/// [post] scheduled for [when]. With a different time per network every
-/// network still to go moves by the same amount, so the next one goes at
-/// [when] and the gaps between them stay.
-Post rescheduledPost(Post post, DateTime when, DateTime now) {
-  final from = post.scheduledAt;
-  var next = post.copyWith(status: PostStatus.scheduled, scheduledAt: when, updatedAt: now);
-  if (!post.schedulesEachTarget || from == null) return next;
-  final shift = when.difference(from);
-  next = next.copyWith(targets: [
-    for (final t in post.targets)
-      if (t.overrides.scheduledAt case final at? when !t.isDone) t.copyWith(overrides: t.overrides.copyWith(scheduledAt: at.add(shift))) else t,
-  ]);
-  return next.withScheduleFromTargets();
-}
-
 /// The clock [PostActions.schedule] and the schedule sheet judge a time by.
 /// Replaced in tests.
 final scheduleClockProvider = Provider<Clock>((ref) => systemClock);
@@ -1839,11 +1850,20 @@ class PostActions {
   /// can still be edited ([_editedPost]), otherwise as a new post, under [id]
   /// when given. Throws [EditedPostPublishedException], and saves nothing, when
   /// [id] is the edited post's and that post went out since [id] was chosen.
-  Future<Post> _save(PostStatus status, {String? id}) async {
+  ///
+  /// 1.5: the accounts in [without] are left out of the saved post and stay
+  /// chosen in the composer. One that already has the edited post stays in it.
+  Future<Post> _save(PostStatus status, {String? id, Set<String> without = const {}}) async {
     final s = ref.read(servicesProvider);
-    final c = ref.read(composerProvider);
+    var c = ref.read(composerProvider);
     final now = DateTime.now();
     final edited = await _editedPost(c);
+    if (without.isNotEmpty) {
+      c = c.copyWith(selected: {
+        for (final x in c.selected)
+          if (!without.contains(x) || (edited?.targetFor(x)?.isDone ?? false)) x,
+      });
+    }
     final postId = id ?? edited?.id ?? _uuid.v7();
     if (edited == null && postId == c.editingPostId && await s.posts.get(postId) != null) throw const EditedPostPublishedException();
     // Only the post being edited is saved over, and only its own outcomes stay.
@@ -1951,18 +1971,20 @@ class PostActions {
   /// Throws [SchedulePassedException], and saves nothing, when a network still
   /// to go has a time that has passed: the scheduler would send it at once. A
   /// composer can hold such a time for as long as its draft stays open.
-  Future<Post> schedule() async {
+  ///
+  /// The accounts in [without] are left out ([_save]).
+  Future<Post> schedule({Set<String> without = const {}}) async {
     final c = ref.read(composerProvider);
     // A post that went out since it was opened is scheduled as a new one, every
     // network included ([_save]).
     final existing = await _editedPost(c);
     final now = ref.read(scheduleClockProvider)();
-    for (final id in c.selected) {
+    for (final id in c.selected.difference(without)) {
       if (existing?.targetFor(id)?.isDone ?? false) continue;
       final at = c.overrides[id]?.scheduledAt ?? c.scheduledAt;
       if (at != null && !scheduleTimeAccepted(at, now)) throw const SchedulePassedException();
     }
-    final p = await _save(PostStatus.scheduled);
+    final p = await _save(PostStatus.scheduled, without: without);
     await ref.read(schedulerProvider).planReminders(p);
     _delegate(p);
     return p;
@@ -1982,7 +2004,9 @@ class PostActions {
   /// edited ([isEditablePost]). Words written over a post that went out since it
   /// was opened are a new post: saved over it, they would keep its networks'
   /// outcomes, go to no network and be recorded as posted with its links.
-  Future<Post> publishNow() async {
+  ///
+  /// The accounts in [without] are left out ([_save]).
+  Future<Post> publishNow({Set<String> without = const {}}) async {
     final run = ref.read(publishRunProvider.notifier);
     run.prepare();
     final s = ref.read(servicesProvider);
@@ -2008,7 +2032,7 @@ class PostActions {
       try {
         // Every network goes now: the times per network go too, so a network
         // that fails is retried after its backoff, not at its old time.
-        p = (await _save(PostStatus.publishing, id: id)).withoutSchedule();
+        p = (await _save(PostStatus.publishing, id: id, without: without)).withoutSchedule();
         await s.posts.upsert(p);
       } on Object catch (e) {
         // Nothing is publishing: the post keeps its previous state, if any.
@@ -2018,7 +2042,7 @@ class PostActions {
       }
       ref.read(composerProvider.notifier).reset();
       await ref.read(composerDraftKeeperProvider)?.keep(ref.read(composerProvider));
-      return await publishExisting(p.id, accountIds: c.selected);
+      return await publishExisting(p.id, accountIds: c.selected.difference(without));
     } finally {
       unawaited(keeper.end(id));
     }
@@ -2290,16 +2314,59 @@ class PostActions {
     return draft;
   }
 
+  /// Posts being moved right now: a second drop waits for nothing, it is refused.
+  final _moving = <String>{};
+
+  /// Moves [p] to [when] (see [moveSchedule]). Throws [MoveRefused] or
+  /// [HeldCopiesException], and keeps its times, when it cannot.
   Future<Post> reschedule(Post p, DateTime when) async {
+    if (!_moving.add(p.id)) throw const MoveRefused('Already moving this post.');
     final s = ref.read(servicesProvider);
-    await _releaseHeld(p.id);
-    final current = await s.posts.get(p.id) ?? p;
-    final next = rescheduledPost(current, when, DateTime.now());
-    await s.posts.upsert(next);
-    await ref.read(schedulerProvider).planReminders(next);
-    _delegate(next);
-    return next;
+    var released = false;
+    try {
+      await _delegations[p.id];
+      var running = false;
+      final next = await moveSchedule(s.posts, p, when,
+          now: ref.read(scheduleClockProvider),
+          // A background task may have started on it, also while copies were
+          // being taken back.
+          refresh: () async {
+            await s.posts.reload();
+            running = (await s.publishJournal.entries()).containsKey(p.id);
+          },
+          busy: () =>
+              running ||
+              ref.read(activePublishingProvider).containsKey(p.id) ||
+              // Saving the composer would put the old time back.
+              ref.read(composerProvider).editingPostId == p.id,
+          release: () {
+            released = true;
+            return _releaseHeld(p.id);
+          });
+      await _keepOnSchedule(next);
+      return next;
+    } on Object {
+      // Copies already taken back no longer go out by themselves: this device
+      // posts them at the old time, or the networks take them again.
+      if (released) {
+        final kept = await s.posts.get(p.id);
+        if (kept != null) await _keepOnSchedule(kept);
+      }
+      rethrow;
+    } finally {
+      _moving.remove(p.id);
+    }
   }
 
+  /// Reminders and hand-overs for [p] as saved. A reminder that cannot be set
+  /// must not make a saved move look failed: the regular checks still post it.
+  Future<void> _keepOnSchedule(Post p) async {
+    try {
+      await ref.read(schedulerProvider).planReminders(p);
+    } on Object catch (e) {
+      debugPrint('Could not plan the reminders of ${p.id}: $e');
+    }
+    _delegate(p);
+  }
 }
 final postActionsProvider = Provider<PostActions>(PostActions.new);

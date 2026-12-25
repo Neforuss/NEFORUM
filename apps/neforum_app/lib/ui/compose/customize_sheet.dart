@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
@@ -243,7 +244,9 @@ class _CustomizeSheetState extends ConsumerState<CustomizeSheet> {
               EmojiTargetField(
                 controller: _title,
                 onChanged: (_) => setState(() {}),
-                child: TextField(controller: _title, decoration: InputDecoration(labelText: 'Title', counterText: rules.titleMax == null ? null : '${_title.text.length}/${rules.titleMax}'), onChanged: (_) => setState(() {})),
+                child: TextField(
+                  contextMenuBuilder: nfEditMenu,
+                  controller: _title, decoration: InputDecoration(labelText: 'Title', counterText: rules.titleMax == null ? null : '${_title.text.length}/${rules.titleMax}'), onChanged: (_) => setState(() {})),
               ),
               const SizedBox(height: Space.md),
             ],
@@ -253,6 +256,7 @@ class _CustomizeSheetState extends ConsumerState<CustomizeSheet> {
                 onChanged: (_) => setState(() {}),
                 isDefault: true,
                 child: TextField(
+                  contextMenuBuilder: nfEditMenu,
                   controller: _text,
                   minLines: 5,
                   maxLines: 12,
@@ -266,7 +270,9 @@ class _CustomizeSheetState extends ConsumerState<CustomizeSheet> {
               const SizedBox(height: Space.md),
               EmojiTargetField(
                 controller: _cw,
-                child: TextField(controller: _cw, decoration: const InputDecoration(labelText: 'Content warning', prefixIcon: Icon(Icons.warning_amber_rounded))),
+                child: TextField(
+                  contextMenuBuilder: nfEditMenu,
+                  controller: _cw, decoration: const InputDecoration(labelText: 'Content warning', prefixIcon: Icon(Icons.warning_amber_rounded))),
               ),
             ],
             if (c.media.isNotEmpty && d.media.supportsAnyMedia) ...[
@@ -494,6 +500,7 @@ class _CustomizeSheetState extends ConsumerState<CustomizeSheet> {
         final remembered = _accountDefaults[opt.key];
         final number = opt.kind == PostOptionKind.number;
         return TextField(
+          contextMenuBuilder: nfEditMenu,
           controller: _extraCtl[opt.key],
           keyboardType: number ? TextInputType.number : null,
           inputFormatters: number ? [FilteringTextInputFormatter.digitsOnly] : null,

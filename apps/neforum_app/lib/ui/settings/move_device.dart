@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,8 +35,7 @@ class MoveDeviceRows extends ConsumerWidget {
       SettingRow(
         title: 'Move to another device',
         description: available
-            ? 'One encrypted file with your accounts and their keys, media hosts, settings and drafts, locked with a passphrase. '
-                'Carry it to your phone or computer yourself (USB, LocalSend, Nearby Share, AirDrop): no cloud, no server.'
+            ? 'One encrypted file with your accounts, keys, media hosts, settings and drafts. Carry it over yourself (USB, LocalSend, Nearby Share, AirDrop).'
             : 'Not available in the demo workspace.',
         trailing: Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
           OutlinedButton.icon(
@@ -98,7 +98,7 @@ class _MovedCard extends ConsumerWidget {
           ]),
           const SizedBox(height: Space.xs),
           Text(
-            'They are switched off here so nothing posts twice. Once the other device has imported them, remove them here.',
+            'Switched off here so nothing posts twice. Remove them once the other device has them.',
             style: context.text.bodySmall?.copyWith(color: nf.textMuted),
           ),
           const SizedBox(height: Space.md),
@@ -235,7 +235,7 @@ class _ExportBackupDialogState extends ConsumerState<ExportBackupDialog> {
             Text(
               _mode == BackupMode.copy
                   ? 'Both devices keep the accounts.'
-                  : 'After saving, the accounts are switched off here (nothing posts twice) until you confirm the other device has them.',
+                  : 'The accounts are then switched off here, so nothing posts twice, until you confirm the other device has them.',
               style: context.text.bodySmall?.copyWith(color: nf.textMuted),
             ),
             if (_rotating.isNotEmpty && _mode == BackupMode.copy && _accounts) ...[
@@ -248,9 +248,9 @@ class _ExportBackupDialogState extends ConsumerState<ExportBackupDialog> {
             Text('Include', style: context.text.titleSmall),
             check('Accounts and their keys', _accounts, (v) => _accounts = v),
             check('Media hosts and their keys', _hosts, (v) => _hosts = v),
-            check('Settings', _settings, (v) => _settings = v, sub: 'Not the ones that belong to this device (tray, start at sign-in, browser extension).'),
+            check('Settings', _settings, (v) => _settings = v, sub: 'Not this device\'s own (tray, start at sign-in, browser extension).'),
             check('Drafts and scheduled posts', _posts, (v) => _posts = v,
-                sub: 'Scheduled posts arrive as drafts with their time, so only one device posts them. Photos and videos are not included.'),
+                sub: 'Scheduled posts arrive as drafts, so only one device posts them. Photos and videos are not included.'),
             check('Published post history', _history, (v) => _history = v),
             const SizedBox(height: Space.md),
             Text('Passphrase', style: context.text.titleSmall),
@@ -269,6 +269,7 @@ class _ExportBackupDialogState extends ConsumerState<ExportBackupDialog> {
               )
             else
               TextField(
+  contextMenuBuilder: nfEditMenu,
                 controller: _custom,
                 obscureText: _hidden,
                 enabled: !_busy,
@@ -301,7 +302,7 @@ class _ExportBackupDialogState extends ConsumerState<ExportBackupDialog> {
               child: Text(_own ? 'Use a generated passphrase instead' : 'Use my own passphrase'),
             ),
             _note(context, Icons.key_rounded,
-                'Write the passphrase down or keep it in your password manager. Without it the file cannot be opened, by you or anyone: there is no recovery.'),
+                'Keep the passphrase safe. Without it nobody can open the file: there is no recovery.'),
             check(_own ? 'I have written my passphrase down' : 'I have written this passphrase down', _saved, (v) => _saved = v),
           ]),
         ),
@@ -412,6 +413,7 @@ class _BackupPassphraseDialogState extends State<BackupPassphraseDialog> {
           width: 420,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
+  contextMenuBuilder: nfEditMenu,
               controller: _field,
               autofocus: true,
               obscureText: true,
@@ -501,7 +503,7 @@ class _ImportPreviewState extends ConsumerState<_ImportPreview> {
             Text(parts.isEmpty ? 'Nothing new was imported.' : 'Imported ${_join(parts)}.'),
             if (report.posts > 0) ...[
               const SizedBox(height: Space.sm),
-              const Text('Posts that were scheduled on the other device are drafts here: schedule them again on the device that should post them.'),
+              const Text('Scheduled posts arrived as drafts. Schedule them again on the device that should post them.'),
             ],
             for (final a in report.attention) ...[const SizedBox(height: Space.sm), Text(a)],
             if (p.mode == BackupMode.move) ...[

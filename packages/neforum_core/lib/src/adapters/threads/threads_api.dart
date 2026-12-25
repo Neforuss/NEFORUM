@@ -350,6 +350,55 @@ abstract final class ThreadsErrorCodes {
   static const throttled = 613;
 }
 
+/// What a person is told when Threads refuses a private or under-18 profile.
+/// "Starting March 22, 2027, only public 18+ profiles will be able to use the
+/// Threads API" (Meta's Threads API overview).
+const String threadsEligibilityMessage = 'Threads only lets apps post to public profiles of people 18 or older. '
+    'Make your profile public in Threads and reconnect it, or use hand-off';
+
+/// Profile, privacy and age wordings that only fit [threadsEligibilityMessage].
+final RegExp _privateOrUnderage = RegExp(
+  r'\b(?:private|non-public) (?:threads )?(?:profile|account|user)s?\b'
+  r"|\b(?:profile|account|user)s?\b[^.]{0,30}\b(?:private|(?:not|isn't|aren't|be) public)\b"
+  r'|\bonly public (?:threads )?(?:profile|account|user)s?\b'
+  r'|\bpublic 18\b'
+  r'|\bage of 18\b'
+  // A person under 18, not "wait at least 18 minutes".
+  r'|\b(?:you|user|profile|account|owner|person|people)s?\b[^.]{0,30}\b(?:under|below|younger than|at least|over) 18\b'
+  r'(?! ?(?:seconds?|minutes?|hours?|days?|posts?|characters?|photos?|videos?|items?|files?|links?|[kmg]b|px|pixels?|%)\b)'
+  r'|\b18 ?\+(?!\w)'
+  r'|\b18 (?:years|(?:or|and) (?:older|over|above))\b',
+  caseSensitive: false,
+);
+
+/// "This profile is not eligible". Meta could also say it of one feature, so
+/// it does not count for an invalid parameter of the post.
+final RegExp _ineligible = RegExp(
+  r'\b(?:profile|account|user)s?\b[^.]{0,40}\b(?:not eligible|ineligible)\b'
+  r'|\b(?:not eligible|ineligible)\b[^.]{0,40}\b(?:profile|account|user|threads api)\b',
+  caseSensitive: false,
+);
+
+const Set<int> _busyCodes = {
+  ThreadsErrorCodes.service,
+  ThreadsErrorCodes.appRateLimit,
+  ThreadsErrorCodes.userRateLimit,
+  ThreadsErrorCodes.pageRateLimit,
+  ThreadsErrorCodes.throttled,
+};
+
+/// True when Meta's own words [text] refuse a profile for being private,
+/// under 18 or not eligible. Read from the words: Meta documents no error code
+/// for it (checked 25 December 2026). Never for a rate limit or an outage.
+bool threadsSaysNotEligible(String text, {int? code}) {
+  if (_busyCodes.contains(code)) return false;
+  final t = text.replaceAll('_', ' ').replaceAll('\u2019', "'");
+  return _privateOrUnderage.hasMatch(t) || (code != ThreadsErrorCodes.invalidParameter && _ineligible.hasMatch(t));
+}
+
+/// True for the error [threadsErrorFrom] gives a profile that is not eligible.
+bool isThreadsEligibilityError(PublishError e) => e.message.endsWith(threadsEligibilityMessage);
+
 /// Converts an HTTP failure from the Threads Graph API into a [PublishError],
 /// reading Meta's `{"error": {"message", "type", "code", "error_subcode"}}`
 /// body where present.
@@ -377,10 +426,22 @@ PublishError threadsErrorFrom(HttpFailure f, {String? context}) {
         raw: raw,
         statusCode: status);
   }
+  // Before the codes: Meta may send it as a revoked token or a missing permission.
+  final words = [err['message'], err['error_user_title'], err['error_user_msg']].whereType<String>().join('. ');
+  if (threadsSaysNotEligible(words, code: code)) {
+    // A token that no longer works still offers Reconnect: a public profile
+    // alone does not bring it back.
+    final tokenGone = code == ThreadsErrorCodes.invalidToken || code == ThreadsErrorCodes.sessionKey;
+    return PublishError.auth('$prefix$threadsEligibilityMessage', raw: raw, statusCode: status, notAllowed: tokenGone ? null : true);
+  }
   switch (code) {
     case ThreadsErrorCodes.invalidToken:
     case ThreadsErrorCodes.sessionKey:
-      return PublishError.auth('${prefix}Your Threads sign-in has expired or was revoked; reconnect the account',
+      // Meta revokes the tokens of private and under-18 profiles, and its
+      // answer may not say why.
+      return PublishError.auth(
+          '${prefix}Your Threads sign-in has expired or was revoked; reconnect the account. '
+          'From March 22, 2027, Threads needs a public 18+ profile',
           raw: raw, statusCode: status);
     case ThreadsErrorCodes.permissionDenied:
       return PublishError.auth(

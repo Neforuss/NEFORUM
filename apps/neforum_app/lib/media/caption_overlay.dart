@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:neforum_core/neforum_core.dart' show PhotoFitMode;
 
+import '../state/settings.dart' show TextCardAlignment;
 import 'aligned_text.dart';
 import 'caption_fonts.dart';
 import 'caption_style.dart';
 import 'emoji_text.dart';
+import 'outlined_text.dart';
 import 'photo_composite.dart';
 import 'photo_pixels.dart';
 import 'text_card.dart';
@@ -40,47 +42,142 @@ class CaptionOverlayPainter extends CustomPainter {
     // Words that are only emoji this device cannot draw leave no empty label.
     final words = EmojiSupport.withoutMissing(text).trim();
     if (words.isEmpty) return;
-    final u = size.width / 1080;
-    final margin = 56 * u;
-    final padX = style.padding * u, padY = style.padding * 0.6 * u;
-    final left = margin + safe.left * u;
-    final right = size.width - margin - safe.right * u;
-    final top = margin + safe.top * u;
-    final bottom = size.height - margin - safe.bottom * u;
-    final maxW = math.max(10.0, right - left - padX * 2);
-    final maxH = size.height * (style.fixedSize ? 0.6 : 0.34);
-    final direction = Bidi.detectRtlDirectionality(words) ? TextDirection.rtl : TextDirection.ltr;
-
-    final lines = _fitWords(words, style, font, direction, u, maxW, maxH, largest: 60, smallest: 34, step: 3);
-    final boxW = lines.width + padX * 2, boxH = lines.height + padY * 2;
-    final boxLeft = left + (right - left - boxW) * alignmentAnchor(style.alignment, direction);
-    final boxTop = switch (style.placement) {
-      CaptionPlacement.top => top,
-      CaptionPlacement.middle => ((size.height - boxH) / 2).clamp(top, math.max(top, bottom - boxH)).toDouble(),
-      _ => bottom - boxH,
-    };
-    if (style.background != CaptionBackground.none) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(boxLeft, boxTop, boxW, boxH), Radius.circular(18 * u)),
-        Paint()..color = style.backgroundFill,
-      );
+    final layout = CaptionOverlayLayout.measure(words: words, style: style, font: font, size: size, safe: safe);
+    if (style.bar) {
+      canvas.drawRect(layout.box, Paint()..color = kCaptionBarColor);
+    } else if (style.background != CaptionBackground.none) {
+      canvas.drawRRect(RRect.fromRectAndRadius(layout.box, Radius.circular(18 * size.width / 1080)), Paint()..color = style.backgroundFill);
     }
-    lines.paint(canvas, Offset(boxLeft + padX, boxTop + padY));
-    lines.dispose();
+    layout.paintWords(canvas);
+    layout.dispose();
   }
 
   @override
   bool shouldRepaint(CaptionOverlayPainter old) => old.text != text || old.font != font || old.style != style || old.safe != safe;
 }
 
+/// The black bar behind the words ([CaptionStyle.bar]).
+const Color kCaptionBarColor = Color(0x99000000);
+
+/// Where the words written over a photo of [size] go, and the label or bar
+/// behind them: what [CaptionOverlayPainter] draws, and what the photo editor
+/// drags.
+class CaptionOverlayLayout {
+  CaptionOverlayLayout._(this.box, this.stops, this.lowest, this.highest, this._words, this._origin);
+
+  factory CaptionOverlayLayout.measure(
+      {required String words, required CaptionStyle style, required TextCardFont font, required Size size, EdgeInsets safe = EdgeInsets.zero}) {
+    final u = size.width / 1080;
+    final margin = 56 * u;
+    final outline = style.outlineWidth * u;
+    final padX = style.padding * u + outline;
+    var left = margin + safe.left * u;
+    var right = size.width - margin - safe.right * u;
+    if (style.bar) {
+      // The bar is centred on the photo, so its words keep as far from the
+      // left edge as the network's buttons make them keep from the right.
+      final side = math.max(safe.left, safe.right) * u;
+      left = margin + side;
+      right = size.width - margin - side;
+    }
+    final top = margin + safe.top * u;
+    final bottom = size.height - margin - safe.bottom * u;
+    final maxW = math.max(10.0, right - left - padX * 2);
+    final maxH = size.height * (style.fixedSize ? 0.6 : 0.34);
+    final direction = Bidi.detectRtlDirectionality(words) ? TextDirection.rtl : TextDirection.ltr;
+    final look = style.bar ? style.copyWith(alignment: TextCardAlignment.center) : style;
+
+    final lines = _fitWords(words, look, font, direction, u, maxW, maxH, largest: 60, smallest: 34, step: 3);
+    // How far tall letters (a capital with an accent) and their outline reach
+    // out of tightly set lines.
+    final reach = math.max(0.0, (1.5 - style.lineSpacing) / 2 * lines.fontSize) + outline;
+    var padY = style.padding * 0.6 * u + outline;
+    if (style.bar) padY = math.max(padY, math.max(18 * u + outline, reach));
+    final boxW = lines.width + padX * 2, boxH = lines.height + padY * 2;
+    final boxLeft = left + (right - left - boxW) * alignmentAnchor(look.alignment, direction);
+    double topAt(CaptionPlacement p) => switch (p) {
+          CaptionPlacement.top => top,
+          CaptionPlacement.middle => ((size.height - boxH) / 2).clamp(top, math.max(top, bottom - boxH)).toDouble(),
+          _ => bottom - boxH,
+        };
+    // Moved to an edge, the words stop where they still show whole.
+    final spill = math.max(0.0, reach - padY);
+    final first = math.min(spill, math.max(0.0, (size.height - boxH) / 2));
+    final last = math.max(first, size.height - boxH - first);
+    double middleOf(double boxTop) => (boxTop + boxH / 2) / size.height;
+    final position = style.position;
+    final boxTop = position == null ? topAt(style.placement) : (position * size.height - boxH / 2).clamp(first, last).toDouble();
+    return CaptionOverlayLayout._(
+      style.bar ? Rect.fromLTWH(0, boxTop, size.width, boxH) : Rect.fromLTWH(boxLeft, boxTop, boxW, boxH),
+      {for (final p in const [CaptionPlacement.top, CaptionPlacement.middle, CaptionPlacement.bottom]) p: middleOf(topAt(p))},
+      middleOf(first),
+      middleOf(last),
+      lines,
+      Offset(boxLeft + padX, boxTop + padY),
+    );
+  }
+
+  /// The label or bar; without either, the room the words take.
+  final Rect box;
+
+  /// The middle of the box at each placement, as a [CaptionStyle.position].
+  final Map<CaptionPlacement, double> stops;
+
+  /// The least and the greatest position that keep the words on the photo.
+  final double lowest;
+  final double highest;
+
+  final _FittedWords _words;
+  final Offset _origin;
+
+  void paintWords(Canvas canvas) => _words.paint(canvas, _origin);
+
+  void dispose() => _words.dispose();
+}
+
+/// Words laid out at [fontSize], with the outline drawn under them, and under
+/// that the [shadow] of the outline.
+class _FittedWords {
+  _FittedWords(this.text, this.outline, this.fontSize, {this.shadow});
+  final AlignedText text;
+  final AlignedText? outline;
+  final Shadow? shadow;
+  final double fontSize;
+
+  double get width => text.width;
+  double get height => text.height;
+
+  void paint(Canvas canvas, Offset at) {
+    final outline = this.outline, shadow = this.shadow;
+    if (outline != null && shadow != null) {
+      // A text shadow has the shape of the letters, which the outline covers:
+      // this one has the outline's. The blur of a layer, so emoji cast it too.
+      canvas.saveLayer(
+          null,
+          Paint()
+            ..imageFilter = ui.ImageFilter.blur(sigmaX: shadow.blurSigma, sigmaY: shadow.blurSigma, tileMode: TileMode.decal)
+            ..colorFilter = ColorFilter.mode(shadow.color, BlendMode.srcIn));
+      outline.paint(canvas, at + shadow.offset);
+      canvas.restore();
+    }
+    outline?.paint(canvas, at);
+    text.paint(canvas, at);
+  }
+
+  void dispose() {
+    text.dispose();
+    outline?.dispose();
+  }
+}
+
 /// [words] laid out within [maxWidth], as large as fits in [maxHeight] (from
 /// [largest] down to [smallest] pixels at 1080 wide), or at the style's fixed
 /// size; cut with an ellipsis when even that is too tall.
-AlignedText _fitWords(String words, CaptionStyle style, TextCardFont font, TextDirection direction, double u, double maxWidth, double maxHeight,
+_FittedWords _fitWords(String words, CaptionStyle style, TextCardFont font, TextDirection direction, double u, double maxWidth, double maxHeight,
     {required double largest, required double smallest, required double step}) {
   AlignedText layout(double fs, {int? maxLines}) => AlignedText(
         words,
-        style: style.textStyle(font, fs, unit: u),
+        style: fillStyle(style.textStyle(font, fs, unit: u), width: style.outlineWidth),
         alignment: style.alignment,
         direction: direction,
         maxLines: maxLines,
@@ -94,12 +191,24 @@ AlignedText _fitWords(String words, CaptionStyle style, TextCardFont font, TextD
     fs = math.max(minFs, fs - step * u);
     tp = layout(fs);
   }
+  int? maxLines;
   if (tp.height > maxHeight) {
-    final lines = math.max(1, (maxHeight / (fs * style.lineSpacing)).floor());
+    maxLines = math.max(1, (maxHeight / (fs * style.lineSpacing)).floor());
     tp.dispose();
-    tp = layout(fs, maxLines: lines);
+    tp = layout(fs, maxLines: maxLines);
   }
-  return tp;
+  final look = style.textStyle(font, fs, unit: u);
+  final outline = layoutOutline(
+    words,
+    style: fillStyle(look, width: style.outlineWidth),
+    width: style.outlineWidth * u,
+    color: Color(style.outlineColor),
+    alignment: style.alignment,
+    direction: direction,
+    maxWidth: maxWidth,
+    maxLines: maxLines,
+  );
+  return _FittedWords(tp, outline, fs, shadow: outline == null ? null : look.shadows?.firstOrNull);
 }
 
 /// The safe area for a caption on a photo of [aspect] (width / height) on
@@ -187,7 +296,7 @@ class CaptionBlockLayout {
   /// The rest of the frame, for the photo or video.
   final Rect content;
 
-  final AlignedText _words;
+  final _FittedWords _words;
   final Offset _origin;
 
   void paintWords(Canvas canvas) => _words.paint(canvas, _origin);

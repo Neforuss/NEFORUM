@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -101,6 +102,7 @@ class _ColorSwatchFieldState extends State<ColorSwatchField> {
       SizedBox(
         width: 112,
         child: TextField(
+          contextMenuBuilder: nfEditMenu,
           controller: _hex,
           style: monoStyle(context),
           maxLength: 6,

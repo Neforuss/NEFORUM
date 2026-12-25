@@ -79,6 +79,17 @@ abstract interface class DescribesVerify {
   String get verifiedMessage;
 }
 
+/// Implemented by a host with a second one behind it: for a network that
+/// cannot download the file from where the first upload put it.
+abstract interface class HasSecondHost {
+  /// Puts [media] on the host that does not hold [hosted]. Null when that one
+  /// has already been tried or does not take a file this large.
+  Future<HostedMedia?> uploadElsewhere(HostedMedia hosted, MediaAttachment media, Uint8List bytes, {Duration? ttl, NeforumHttp? via});
+
+  /// The name of the host that holds [hosted].
+  String hostNameOf(HostedMedia hosted);
+}
+
 /// What the settings screen shows when [MediaHost.verify] succeeded.
 String verifySuccessMessage(MediaHost host) {
   final Object h = host;

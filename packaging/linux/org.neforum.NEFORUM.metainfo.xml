@@ -73,6 +73,11 @@
   </supports>
 
   <releases>
+    <release version="1.5.0" date="2026-12-25">
+      <description>
+        <p>Put text on any photo of a post, each with its own words and style. Drag posts to another day in the calendar, and schedule at your next free time slot. NEFORUM checks a post before it goes out and lists what to fix. Keep phrases, links and hashtag groups as saved text. On Android, share photos, videos and text into NEFORUM. All setup guides are shorter, with buttons to copy what you need. NEFORUM explains when Threads refuses a profile that is not public and 18 or older. Browser extension 1.1.7 finds NEFORUM faster.</p>
+      </description>
+    </release>
     <release version="1.4.4" date="2026-11-16">
       <description>
         <p>An article editor for blogs: blocks with photos, galleries and videos placed anywhere, cover image, excerpt, slug, tags and canonical URL, in each blog's own format. Paid plans such as X Premium raise each account's limits. Pixelfed signs in with a personal access token, Pinterest Trial apps post to the API Sandbox, GIFs play as videos on Instagram, and the first start offers to join an existing sync.</p>

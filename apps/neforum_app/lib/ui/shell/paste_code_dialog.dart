@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -55,11 +56,12 @@ class _PasteDialogState extends State<_PasteDialog> {
           NfWell(child: SelectableText('${widget.redirectUri}', style: monoStyle(context, color: nf.text))),
           const SizedBox(height: Space.md),
           Text(
-            'That page may say it cannot be reached. That is expected. Copy the whole address from the address bar and paste it below.',
+            'The page may say it cannot be reached. That is expected. Copy its whole address and paste it below.',
             style: context.text.bodyMedium?.copyWith(color: nf.textMuted),
           ),
           const SizedBox(height: Space.lg),
           TextField(
+  contextMenuBuilder: nfEditMenu,
             controller: _c,
             autofocus: true,
             minLines: 2,

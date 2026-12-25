@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -81,7 +82,93 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
   /// Where Save media to Downloads put the files.
   String? _saved;
 
-  HandoffPlan get plan => widget.plan;
+  HandoffPlan? _override;
+  HandoffPlan get plan => _override ?? widget.plan;
+  Map<String, String> _profiles = {};
+  Map<String, String> _route = {};
+  InstalledBrowser? _program;
+  String? _profile;
+  bool _loading = false;
+  bool get _reddit => widget.account.platformId == 'reddit';
+  List<String> get _recent => (_route['recent'] ?? '').split(',').where((s) => s.isNotEmpty).toList();
+
+  Future<void> _remember(Map<String, String> values) async {
+    _route = {..._route, ...values};
+    try {
+      await ref.read(servicesProvider).storage.writeJson(routeKey(widget.account.id), _route);
+    } on Object {
+      if (mounted) showToast(context, 'Could not save this choice.');
+    }
+  }
+
+  Future<void> _prepare() async {
+    final services = ref.read(servicesProvider);
+    final program = _extensionFills && ref.read(settingsProvider).browserOpenInFirst ? (await _bridge.firstChoice())?.program : null;
+    final profiles = program == null ? <String, String>{} : await BrowserBridge.profiles(program.id);
+    final route = _reddit || profiles.length > 1 ? await loadRoute(services.storage, widget.account.id) : <String, String>{};
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _program = program;
+      _route = route;
+      if (profiles.length > 1) {
+        _profiles = profiles;
+        if (route['app'] == program?.id && profiles.containsKey(route['profile'])) _profile = route['profile'];
+      }
+    });
+    if (_profiles.isEmpty || _profile != null) await _startAutomatic();
+  }
+
+  String? get _username {
+    final name = widget.account.configString('username');
+    return name.isNotEmpty ? name : widget.account.handle?.replaceFirst(RegExp(r'^/?u/'), '');
+  }
+
+  Future<void> _chooseCommunity(String value) async {
+    if (value == '+') {
+      var input = '';
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Subreddit'),
+          content: TextField(
+            contextMenuBuilder: nfEditMenu,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'r/name'),
+            onChanged: (v) => input = v,
+            onSubmitted: (v) => Navigator.pop(context, v),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context, input), child: const Text('Choose'))],
+        ),
+      );
+      if (choice == null || !mounted) return;
+      value = choice.trim().replaceFirst(RegExp(r'^/?r/'), '');
+      if (!RegExp(r'^[A-Za-z0-9][A-Za-z0-9_]{1,20}$').hasMatch(value) || value.startsWith('u_')) {
+        showToast(context, 'Enter a subreddit name.');
+        return;
+      }
+    }
+    final variant = widget.variant.copyWith(extra: {...widget.variant.extra, 'subreddit': value});
+    setState(() => _override = ref.read(registryProvider).byId('reddit')!.buildHandoff(variant, account: widget.account));
+  }
+
+  Widget _destination() {
+    final parts = plan.webIntent!.pathSegments;
+    final label = switch (parts) {
+      ['user', final name, ...] => name == _username ? 'Your profile' : 'u/$name',
+      ['r', final name, ...] => 'r/$name',
+      _ => 'Choose community',
+    };
+    return PopupMenuButton<String>(
+      onSelected: _chooseCommunity,
+      itemBuilder: (_) => [
+        if ((_username ?? '').isNotEmpty) PopupMenuItem(value: 'u_$_username', child: const Text('Your profile')),
+        for (final sr in _recent) PopupMenuItem(value: sr, child: Text('r/$sr')),
+        const PopupMenuItem(value: '+', child: Text('Choose subreddit')),
+      ],
+      child: ListTile(contentPadding: EdgeInsets.zero, title: Text(label), trailing: const Icon(Icons.expand_more)),
+    );
+  }
 
   String get _text => plan.clipboardText ?? plan.shareText ?? widget.variant.text;
 
@@ -243,7 +330,14 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
     });
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
     // Automatic posting opens the page by itself, once the sheet is up.
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_startAutomatic()));
+    _loading = _extensionFills && ref.read(settingsProvider).browserOpenInFirst;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_prepare().onError((Object e, _) {
+        debugPrint('Could not look up the browser: $e');
+        if (mounted) setState(() => _loading = false);
+      }));
+    });
   }
 
   @override
@@ -274,10 +368,11 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
       title: widget.variant.title,
       snippets: plan.snippets,
       media: browserJobMedia(plan.shareFiles, media.read),
-      steps: plan.instructions,
+      steps: plan.composerInstructions ?? plan.instructions,
       quickPost: ref.read(settingsProvider).browserQuickPost,
       autoPost: automatic,
       details: BrowserJobDetails.fromVariant(widget.variant),
+      scoped: _profile != null,
       target: _openedIn?.id,
     );
     if (job == null) return;
@@ -532,13 +627,14 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
   Future<void> _openUrl(Uri url, {bool automatic = false}) async {
     await _copy(quiet: true);
     _noteFirstCopy();
-    final program = await _firstChoice(url);
+    final program = _profile == null ? await _firstChoice(url) : _program;
     if (!mounted) return;
     // The job first (for the browser it opens in), so the page finds it.
     _openedIn = program;
     _sendToExtension(url, automatic: automatic);
-    var ok = program != null && await BrowserBridge.openInBrowser(program.id, url);
-    if (!ok) {
+    final launch = _profile != null && _job != null ? profileLaunchUrl(url, _job!) : url;
+    var ok = program != null && await BrowserBridge.openInBrowser(program.id, launch, profile: _profile);
+    if (!ok && _profile == null) {
       if (program != null && mounted) {
         // That browser would not start: the default one, and any browser fills in.
         _openedIn = null;
@@ -547,6 +643,14 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
       ok = await launchUrl(url, mode: LaunchMode.externalApplication);
     }
     if (!mounted) return;
+    if (ok && _reddit && url.pathSegments.firstOrNull == 'r') {
+      final sr = url.pathSegments[1];
+      unawaited(
+        _remember({
+          'recent': {sr, ..._recent}.take(5).join(','),
+        }),
+      );
+    }
     setState(() => _launched = ok || _launched);
     if (!ok) {
       showToast(context, 'Could not open $url', icon: Icons.error_outline_rounded);
@@ -644,7 +748,7 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
         _bridge.browsers.value.isEmpty &&
         (plan.webIntent != null || appTarget != null);
     // While the extension posts automatically, nothing opens the page again.
-    final opens = !_automaticRunning;
+    final opens = !_automaticRunning && !_loading && (_profiles.isEmpty || _profile != null);
     final note = _handoffNote;
 
     final actions = <Widget>[];
@@ -772,6 +876,25 @@ class _HandoffSheetState extends ConsumerState<HandoffSheet> {
                 ),
                 const SizedBox(height: Space.xl),
 
+                if (_reddit && plan.webIntent != null) _destination(),
+                if (_profiles.isNotEmpty && !_automaticRunning)
+                  DropdownButton<String>(
+                    isExpanded: true,
+                    value: _profile,
+                    hint: Text('Choose a ${_program!.name} profile'),
+                    items: [
+                      for (final e in _profiles.entries)
+                        DropdownMenuItem(
+                          value: e.key,
+                          child: Text(e.value, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setState(() => _profile = v);
+                      unawaited(_remember({'app': _program!.id, 'profile': v}));
+                    },
+                  ),
                 // Text to paste.
                 NfWell(
                   padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.sm, Space.md),

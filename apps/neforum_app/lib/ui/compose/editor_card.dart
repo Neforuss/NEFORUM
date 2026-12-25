@@ -6,11 +6,13 @@ import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
 import '../../state/composer.dart';
 import '../../state/providers.dart';
+import '../../state/saved_text.dart';
 import '../../state/settings.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/char_ring.dart';
+import '../../widgets/edit_menu.dart';
 import '../../widgets/layout.dart';
 import '../../widgets/media_thumb.dart';
 import '../../widgets/surfaces.dart';
@@ -19,8 +21,10 @@ import 'document_import.dart';
 import 'emoji_insert.dart';
 import 'media_tray.dart';
 import 'paragraph_media_sheet.dart';
+import 'photo_editor.dart';
 import 'poll_sheet.dart';
 import 'rich_text.dart';
+import 'saved_text.dart';
 import 'track_details_sheet.dart';
 
 /// 1.4.3: thread media. Whether the composer gives every part of the post
@@ -29,6 +33,10 @@ import 'track_details_sheet.dart';
 /// the first part holds everything.
 bool mediaPerPart(ComposerState c, AppSettings settings) =>
     c.additionalParts.isNotEmpty && settings.threadMediaLayout == ThreadMediaLayout.perPart;
+
+/// What a phone keyboard may insert into the post (GIF search, stickers, its
+/// clipboard strip).
+const List<String> _keyboardImages = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
 /// The writing surface: optional title, content warning, the text itself,
 /// attachments and the formatting toolbar. Accepts dropped files.
@@ -48,6 +56,7 @@ class _EditorCardState extends ConsumerState<EditorCard> {
   bool _showCw = false;
   bool _dragging = false;
   int _revision = -1;
+  late final _photoMenu = nfEditMenuWithPhoto(() => pastePhoto(context, ref));
 
   /// The Undo of the last "Clear post".
   _UndoOffer? _undo;
@@ -123,6 +132,7 @@ class _EditorCardState extends ConsumerState<EditorCard> {
                   child: TextField(
                     controller: _cw,
                     onChanged: notifier.setContentWarning,
+                    contextMenuBuilder: nfEditMenu,
                     style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     decoration: const InputDecoration(
                       hintText: 'Content warning (shown before the post, where supported)',
@@ -156,6 +166,7 @@ class _EditorCardState extends ConsumerState<EditorCard> {
               child: TextField(
                 controller: _title,
                 onChanged: notifier.setTitle,
+                contextMenuBuilder: nfEditMenu,
                 style: context.text.titleLarge?.copyWith(fontSize: 20),
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
@@ -184,6 +195,11 @@ class _EditorCardState extends ConsumerState<EditorCard> {
                   controller: _text,
                   focusNode: widget.focusNode,
                   onChanged: notifier.setText,
+                  contextMenuBuilder: _photoMenu,
+                  contentInsertionConfiguration: ContentInsertionConfiguration(
+                    allowedMimeTypes: _keyboardImages,
+                    onContentInserted: (content) => attachKeyboardImage(context, ref, content),
+                  ),
                   minLines: context.isCompact ? 5 : 7,
                   maxLines: null,
                   keyboardType: TextInputType.multiline,
@@ -247,6 +263,8 @@ class _EditorCardState extends ConsumerState<EditorCard> {
             padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, Space.sm),
             child: MediaTray(part: perPart ? 0 : null),
           ),
+        // 1.5: text on the photos.
+        EditPhotosButton(part: perPart ? 0 : null, padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.sm)),
         // 1.4.3: which paragraph refers to which photo or video.
         if (c.canLinkParagraphs || c.paragraphMedia.isNotEmpty)
           const Padding(
@@ -657,6 +675,11 @@ class _PartEditor extends ConsumerWidget {
             controller: field.controller,
             focusNode: field.focus,
             onChanged: onChanged,
+            contextMenuBuilder: nfEditMenuWithPhoto(() => pastePhoto(context, ref, part: perPart ? index : 0)),
+            contentInsertionConfiguration: ContentInsertionConfiguration(
+              allowedMimeTypes: _keyboardImages,
+              onContentInserted: (content) => attachKeyboardImage(context, ref, content, part: perPart ? index : 0),
+            ),
             minLines: 2,
             maxLines: null,
             keyboardType: TextInputType.multiline,
@@ -677,6 +700,7 @@ class _PartEditor extends ConsumerWidget {
         if (perPart && own.isNotEmpty) ...[
           const SizedBox(height: Space.sm),
           MediaTray(part: index),
+          EditPhotosButton(part: index, padding: const EdgeInsets.only(top: Space.sm)),
         ]
         // One tray for the post: the attachments that go with this part
         // (moved with the Part chip on each attachment in that tray).
@@ -775,6 +799,7 @@ class _Toolbar extends ConsumerWidget {
               ToolButton(icon: Icons.description_outlined, tooltip: 'Make a thread from a document (PDF, Word, EPUB, Markdown, text, web page)', onPressed: onDocument, size: s),
               ToolButton(icon: Icons.link_rounded, tooltip: 'Add a link', onPressed: onLink, active: c.link != null, size: s),
               ToolButton(icon: Icons.tag_rounded, tooltip: 'Hashtags', onPressed: onTags, active: c.tags.isNotEmpty, size: s),
+              SavedTextButton(size: s),
               if (onCw != null) ToolButton(icon: Icons.warning_amber_rounded, tooltip: 'Content warning', onPressed: onCw, active: cwActive, size: s),
               if (onTitle != null) ToolButton(icon: Icons.title_rounded, tooltip: 'Title', onPressed: onTitle, active: titleActive, size: s),
               if (onPoll != null) ToolButton(icon: Icons.poll_outlined, tooltip: pollTooltip, onPressed: onPoll, active: pollActive, size: s),
@@ -975,6 +1000,7 @@ class _LinkDialogState extends State<_LinkDialog> {
           ),
           const SizedBox(height: Space.lg),
           TextField(
+  contextMenuBuilder: nfEditMenu,
             controller: _c,
             autofocus: true,
             keyboardType: TextInputType.url,
@@ -1009,15 +1035,15 @@ class _LinkDialogState extends State<_LinkDialog> {
   }
 }
 
-class _TagsDialog extends StatefulWidget {
+class _TagsDialog extends ConsumerStatefulWidget {
   const _TagsDialog({required this.initial});
   final List<String> initial;
 
   @override
-  State<_TagsDialog> createState() => _TagsDialogState();
+  ConsumerState<_TagsDialog> createState() => _TagsDialogState();
 }
 
-class _TagsDialogState extends State<_TagsDialog> {
+class _TagsDialogState extends ConsumerState<_TagsDialog> {
   late final List<String> _tags = [...widget.initial];
   final _c = TextEditingController();
 
@@ -1050,6 +1076,7 @@ class _TagsDialogState extends State<_TagsDialog> {
           ),
           const SizedBox(height: Space.lg),
           TextField(
+  contextMenuBuilder: nfEditMenu,
             controller: _c,
             autofocus: true,
             onChanged: (v) {
@@ -1070,6 +1097,7 @@ class _TagsDialogState extends State<_TagsDialog> {
                   deleteIconColor: nf.textMuted,
                 ),
             ]),
+          ..._savedHashtagGroups(context),
         ]),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(Space.xxl, 0, Space.xxl, Space.xl),
@@ -1084,5 +1112,25 @@ class _TagsDialogState extends State<_TagsDialog> {
         ),
       ],
     );
+  }
+
+  List<Widget> _savedHashtagGroups(BuildContext context) {
+    final groups = [for (final s in ref.watch(settingsProvider).savedText) if (s.kind == SavedTextKind.hashtags) s];
+    if (groups.isEmpty) return const [];
+    return [
+      const SizedBox(height: Space.md),
+      Wrap(spacing: Space.xs + 2, runSpacing: Space.xs + 2, children: [
+        for (final g in groups)
+          ActionChip(
+            label: Text(g.name),
+            onPressed: () => setState(() {
+              final next = mergeHashtags(_tags, g.text);
+              _tags
+                ..clear()
+                ..addAll(next);
+            }),
+          ),
+      ]),
+    ];
   }
 }

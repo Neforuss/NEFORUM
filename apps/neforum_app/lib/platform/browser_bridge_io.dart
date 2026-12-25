@@ -184,11 +184,76 @@ Future<bool> browserAvailable(String id) async {
   }
 }
 
-Future<bool> openInBrowser(String id, Uri url) async {
+Future<Map<String, String>> browserProfiles(String id) async {
+  final env = Platform.environment;
+  final home = env['HOME'];
+  final root = Platform.isWindows
+      ? env['LOCALAPPDATA']
+      : home == null
+      ? null
+      : Platform.isMacOS
+      ? p.join(home, 'Library', 'Application Support')
+      : env['XDG_CONFIG_HOME'] ?? p.join(home, '.config');
+  if (root == null) return {};
+  final linux = Platform.isLinux;
+  final executable = p.basenameWithoutExtension(id).toLowerCase();
+  final product = Platform.isWindows && executable == 'chrome'
+      ? p.windows.basename(p.windows.dirname(p.windows.dirname(id))).toLowerCase()
+      : executable;
+  final folder = switch (product) {
+    'google chrome beta' || 'chrome beta' => 'Google/Chrome Beta',
+    'google chrome dev' || 'chrome dev' => 'Google/Chrome Dev',
+    'google chrome canary' || 'chrome sxs' => Platform.isWindows ? 'Google/Chrome SxS' : 'Google/Chrome Canary',
+    'helium' || 'helium-browser' => linux ? 'helium' : Platform.isWindows ? 'imput/Helium' : 'net.imput.helium',
+    'chrome' || 'google chrome' || 'google-chrome' || 'google-chrome-stable' => linux ? 'google-chrome' : 'Google/Chrome',
+    'msedge' || 'microsoft edge' || 'microsoft-edge' || 'microsoft-edge-stable' =>
+      linux
+          ? 'microsoft-edge'
+          : Platform.isWindows
+          ? 'Microsoft/Edge'
+          : 'Microsoft Edge',
+    'brave' || 'brave browser' || 'brave-browser' => 'BraveSoftware/Brave-Browser',
+    'chromium' || 'chromium-browser' => linux ? 'chromium' : 'Chromium',
+    'vivaldi' || 'vivaldi-stable' => linux ? 'vivaldi' : 'Vivaldi',
+    _ => null,
+  };
+  if (folder == null) return {};
+  final dir = p.join(root, folder, Platform.isWindows ? 'User Data' : null);
+  try {
+    final profiles = parseBrowserProfiles(await File(p.join(dir, 'Local State')).readAsString());
+    return {
+      for (final e in profiles.entries)
+        if (await Directory(p.join(dir, e.key)).exists()) e.key: e.value,
+    };
+  } on Object {
+    return {};
+  }
+}
+
+Map<String, String> parseBrowserProfiles(String raw) {
+  final cache = jsonDecode(raw)['profile']['info_cache'] as Map<String, dynamic>;
+  final result = <String, String>{};
+  for (final e in cache.entries) {
+    if (!RegExp(r'^(Default|Profile [0-9]+)$').hasMatch(e.key) || e.value is! Map) continue;
+    final name = e.value['name'];
+    final gaia = e.value['gaia_name'];
+    final label = [name, gaia].whereType<String>().map((v) => v.trim()).where((v) => v.isNotEmpty && v != e.key).firstOrNull;
+    if (label == null) continue;
+    var display = label;
+    for (var n = 2; result.containsValue(display); n++) {
+      display = '$label ($n)';
+    }
+    result[e.key] = display;
+  }
+  return result;
+}
+
+Future<bool> openInBrowser(String id, Uri url, {String? profile}) async {
   if (!(url.isScheme('http') || url.isScheme('https'))) return false;
   try {
-    if (Platform.isMacOS) return (await Process.run('open', ['-a', id, url.toString()])).exitCode == 0;
-    await Process.start(id, [url.toString()], mode: ProcessStartMode.detached);
+    final args = [if (profile != null) '--profile-directory=$profile', url.toString()];
+    if (Platform.isMacOS) return (await Process.run('open', [if (profile != null) '-n', '-a', id, if (profile != null) '--args', ...args])).exitCode == 0;
+    await Process.start(id, args, mode: ProcessStartMode.detached);
     return true;
   } on Object catch (e) {
     debugPrint('Could not open $id: $e');
@@ -542,6 +607,7 @@ class IoBrowserBridge extends BrowserBridge {
     bool quickPost = false,
     bool autoPost = false,
     BrowserJobDetails details = const BrowserJobDetails(),
+    bool scoped = false,
     String? target,
   }) {
     final now = _clock();
@@ -565,6 +631,8 @@ class IoBrowserBridge extends BrowserBridge {
       expiresAt: now.add(kBrowserJobLifetime),
     );
     _setJob(job);
+    _scoped = scoped;
+    _profileToken = null;
     return job;
   }
 
@@ -579,6 +647,9 @@ class IoBrowserBridge extends BrowserBridge {
     if (_job?.id == id) _automaticEnded = true;
   }
 
+  bool _scoped = false;
+  String? _profileToken;
+
   /// The job for `?host=`, with `preferred`: whether [browser] is the one
   /// NEFORUM opened the page in (only that one fills in on its own). An
   /// automatic job says `autoPost: true` only to the page that may post it
@@ -588,10 +659,17 @@ class IoBrowserBridge extends BrowserBridge {
     if (host.isEmpty) return _send(req, 400, {'error': 'Add ?host=<location.host>.'});
     final j = job;
     if (j == null || !j.matchesHost(host)) return _send(req, 204);
+    // Only the launched tab gets the random fragment. Bind subsequent
+    // media and result requests to that extension installation.
+    if (_scoped) {
+      if (req.uri.queryParameters['route'] != j.id || (_profileToken != null && _profileToken != browser.token)) return _send(req, 204);
+      _profileToken = browser.token;
+    }
     _jobHost = host.toLowerCase();
-    final preferred = j.prefers(browser);
+    final preferred = _scoped || j.prefers(browser);
     final page = req.uri.queryParameters['page']?.trim() ?? '';
-    final automatic = j.autoPost && !_automaticEnded;
+    // A channel URL does not prove which account owns the editor.
+    final automatic = j.platformId != 'youtube_posts' && j.autoPost && !_automaticEnded;
     if (automatic && preferred && _automaticPage == null && _pageId.hasMatch(page)) _automaticPage = page;
     if (!_served.isClosed) _served.add(j.id);
     return _send(req, 200, {...j.toJson(), 'autoPost': automatic && page == _automaticPage, 'preferred': preferred});
@@ -712,6 +790,7 @@ class IoBrowserBridge extends BrowserBridge {
         if (method != 'GET') return await _send(req, 405, {'error': 'Use GET.'});
         return await _getJob(req, browser);
       }
+      if (_scoped && browser.token != _profileToken) return await _send(req, 404);
       if (seg.length == 5 && seg[0] == 'v1' && seg[1] == 'job' && seg[3] == 'media') {
         if (method != 'GET') return await _send(req, 405, {'error': 'Use GET.'});
         return await _media(req, seg[2], seg[4]);

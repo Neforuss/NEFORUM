@@ -209,6 +209,45 @@ void main() {
           throwsA(isA<ConnectException>()));
     });
 
+    group('a profile that is not public and 18+ is told so', () {
+      final toldSo = throwsA(isA<ConnectException>().having((e) => e.message, 'message', threadsEligibilityMessage));
+      const input = {'app_id': '1', 'app_secret': 'S', 'redirect_uri': 'https://example.org/cb/'};
+
+      test('refused on the sign-in page, also when Meta calls it access_denied', () async {
+        for (final error in ['access_denied', 'server_error']) {
+          final broker = PasteCodeAuthBroker(
+              askUser: (url, redirect) async =>
+                  'https://example.org/cb/?error=$error&error_description=Only+public+18%2B+profiles+can+use+this+app');
+          await expectLater(adapter.connect(PlatformTier.byokApi, input, ctx(broker: broker)), toldSo);
+        }
+      });
+
+      test('declining the sign-in is still a cancel', () async {
+        final broker = PasteCodeAuthBroker(
+            askUser: (url, redirect) async =>
+                'https://example.org/cb/?error=access_denied&error_reason=user_denied&error_description=The+user+denied+your+request');
+        await expectLater(adapter.connect(PlatformTier.byokApi, input, ctx(broker: broker)), throwsA(isA<AuthCancelled>()));
+      });
+
+      test('refused when the code is exchanged', () async {
+        router.on('POST', '/oauth/access_token', {
+          'error': {'message': 'This profile is private', 'code': 10}
+        }, status: 400);
+        await expectLater(adapter.connect(PlatformTier.byokApi, input, ctx(broker: FakeAuthBroker())), toldSo);
+      });
+
+      test('refused when the profile is read, by sign-in or pasted token', () async {
+        stubTokens();
+        router.on('GET', '/v1.0/me', {
+          'error': {'message': 'The profile must be public', 'type': 'OAuthException', 'code': 190}
+        }, status: 400);
+        // The first answer is stubTokens' own.
+        await adapter.connect(PlatformTier.byokApi, input, ctx(broker: FakeAuthBroker()));
+        await expectLater(adapter.connect(PlatformTier.byokApi, input, ctx(broker: FakeAuthBroker())), toldSo);
+        await expectLater(adapter.connect(PlatformTier.byokApi, {'access_token': 'T'}, ctx()), toldSo);
+      });
+    });
+
     group('pasted token', () {
       int unix(DateTime t) => t.millisecondsSinceEpoch ~/ 1000;
       void stubMe() =>
@@ -762,6 +801,66 @@ void main() {
       });
       expect(e.kind, PublishErrorKind.auth);
       expect(e.statusCode, 401);
+    });
+
+    // 1.5: from March 22, 2027 only public 18+ profiles can use the Threads
+    // API. Meta documents no code for it, so the wordings here are guesses.
+    group('a profile that is not public and 18+', () {
+      for (final (message, code) in [
+        ('Only public 18+ profiles can use the Threads API', 10),
+        ('The access token was revoked because the profile is private', 190),
+        ('Session invalidated: this user is under 18', 102),
+        ('Your account is not eligible to use the Threads API', 200),
+        ('PRIVATE_PROFILE', 100),
+        ('The profile must be public', 1),
+        ('You must be 18 years or older', 190),
+      ]) {
+        test('code $code "$message" says so', () async {
+          final e = await failWith(400, {
+            'error': {'message': message, 'type': 'OAuthException', 'code': code}
+          });
+          expect(e.kind, PublishErrorKind.auth);
+          expect(refusesSignIn(e), code == 190 || code == 102, reason: 'a token that is gone still offers Reconnect');
+          expect(e.retryable, isFalse);
+          expect(e.message, 'Creating the Threads post: $threadsEligibilityMessage');
+          expect(e.raw, contains(message));
+        });
+      }
+
+      test("read from Meta's title too", () async {
+        final e = await failWith(400, {
+          'error': {'message': 'Error', 'error_user_title': 'Private profile', 'error_user_msg': 'Try later', 'code': 190}
+        });
+        expect(e.message, endsWith(threadsEligibilityMessage));
+      });
+
+      test('a revoked token with no reason keeps the reconnect advice and names the rule', () async {
+        final e = await failWith(400, {
+          'error': {'message': 'The access token has been revoked', 'type': 'OAuthException', 'code': 190}
+        });
+        expect(e.kind, PublishErrorKind.auth);
+        expect(e.notAllowed, isNot(true));
+        expect(e.message, contains('reconnect the account'));
+        expect(e.message, contains('public 18+ profile'));
+      });
+
+      test('other refusals keep their own message', () {
+        for (final (text, code) in [
+          ('Permission denied', 10),
+          ('Invalid parameter', 100),
+          ('This user is not eligible for polls', 100),
+          ('The image_url must be a public address', 100),
+          ('Text must be at most 500 characters', 100),
+          ('Error 180 for user 1849', 1),
+          ('Please wait at least 18 minutes', 1),
+          ('This account must wait at least 18 minutes', 1),
+          ('The video must be under 18 MB', 100),
+          ('Only public profiles get more calls', 4),
+          ('The profile must be public', 613),
+        ]) {
+          expect(threadsSaysNotEligible(text, code: code), isFalse, reason: text);
+        }
+      });
     });
 
     test('429 -> quota with retryAfter', () async {

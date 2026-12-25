@@ -73,8 +73,16 @@ class PostCard extends ConsumerWidget {
               final maxIcons = (room / 15).floor().clamp(2, 6);
               return Row(
                 children: [
-                  StatusPill(label, tone: tone, icon: icon, dense: true),
-                  if (timeInRow) ...[
+                  if (!timeInRow)
+                    // Shortened on a narrow card (Queue's list beside the calendar).
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: StatusPill(label, tone: tone, icon: icon, dense: true),
+                      ),
+                    )
+                  else ...[
+                    StatusPill(label, tone: tone, icon: icon, dense: true),
                     const SizedBox(width: Space.sm),
                     Flexible(
                       child: Text(
@@ -83,8 +91,8 @@ class PostCard extends ConsumerWidget {
                         style: context.text.bodySmall?.copyWith(color: nf.textFaint),
                       ),
                     ),
+                    const Spacer(),
                   ],
-                  const Spacer(),
                   if (platforms.isNotEmpty) PlatformStack(platforms, statuses: statuses, size: 20, max: maxIcons),
                   if (actions.isNotEmpty)
                     PopupMenuButton<int>(

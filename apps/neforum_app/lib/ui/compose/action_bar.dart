@@ -50,9 +50,8 @@ class ComposerActionBar extends ConsumerWidget {
       why = 'Write something or add media first';
     } else if (targets == 0) {
       why = 'Pick at least one account under "Post to"';
-    } else if (r.blocked > 0) {
-      why = '${r.blocked} ${r.blocked == 1 ? 'network needs' : 'networks need'} attention; see the previews';
     }
+    // Blocked networks no longer disable Post: the ready check runs on press.
 
     final summary = Wrap(spacing: Space.md, runSpacing: Space.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (r.ready > 0) _Dot(color: nf.success, label: '${r.ready} ready'),
@@ -124,8 +123,11 @@ class ComposerActionBar extends ConsumerWidget {
           // The composer column can be narrow on a wide window (previews take
           // the rest), so adapt to the bar's own width.
           : LayoutBuilder(builder: (context, box) {
-              // A schedule adds a date chip and a longer button label.
-              if (box.maxWidth < (when == null ? 460 : 780)) {
+              // A schedule adds a date chip and a longer button label; larger
+              // text needs the room sooner.
+              // Measured at the labels' size: Android enlarges small text most.
+              final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              if (box.maxWidth < (when == null ? 460 : 780) * textScale) {
                 return Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                   ?hideKeyboard,
                   IconButton(onPressed: busy ? null : onSaveDraft, tooltip: 'Save draft', icon: const Icon(Icons.save_outlined)),

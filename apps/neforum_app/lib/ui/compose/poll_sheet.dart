@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
 
@@ -129,6 +130,7 @@ class _PollEditorState extends State<_PollEditor> {
                 controller: _options[i],
                 onChanged: (_) => setState(() {}),
                 child: TextField(
+                  contextMenuBuilder: nfEditMenu,
                   controller: _options[i],
                   onChanged: (_) => setState(() {}),
                   maxLength: max,
@@ -224,6 +226,7 @@ class _PollEditorState extends State<_PollEditor> {
                 controller: _explanation,
                 onChanged: (_) => setState(() {}),
                 child: TextField(
+                  contextMenuBuilder: nfEditMenu,
                   controller: _explanation,
                   onChanged: (_) => setState(() {}),
                   minLines: 2,

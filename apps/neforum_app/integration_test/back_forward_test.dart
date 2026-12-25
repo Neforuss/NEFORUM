@@ -435,7 +435,8 @@ void main() {
     router.go('/queue');
     await settle();
     final card = find.descendant(of: find.byType(QueueScreen), matching: find.byWidgetPredicate((w) => w is PostCard && w.post.id == 'demo-post-3'));
-    tester.widget<PostCard>(card).onTap!();
+    // A tap opens the post's previews (1.5); its menu opens it in the composer.
+    tester.widget<PostCard>(card).actions.firstWhere((a) => a.label == 'Edit').onSelected();
     await settle();
     expect(location(), '/compose');
     expect(c.read(composerProvider).editingPostId, 'demo-post-3');

@@ -65,7 +65,7 @@ String placementSummary(PostPlacement p) => switch (p) {
 String placementHelp(PostPlacement p, String network) => switch (p) {
       PostPlacement.feed => 'A regular $network post with your caption.',
       PostPlacement.story =>
-        'A story: each photo or video becomes a frame, words only become a 9:16 text card. A story has no caption field: with Caption on photo, your caption is written on its photo.',
+        'Each photo or video becomes a story frame; words alone become a text card. Stories have no caption field: Caption on photo writes it on the photo.',
       PostPlacement.feedAndStory =>
-        'The post with your caption, and the same photos or videos as a story (9:16) on the same account. A story has no caption field: with Caption on photo, the story\'s photo gets your caption written on it too (Settings > Posting).',
+        'The post with your caption, and the same photos or videos as a story. Stories have no caption field: Caption on photo writes it on the photo.',
     };

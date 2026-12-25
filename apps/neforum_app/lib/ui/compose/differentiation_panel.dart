@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -247,6 +248,7 @@ class _VersionEditorState extends ConsumerState<_VersionEditor> {
             focusNode: _focus,
             onChanged: _changed,
             child: TextField(
+              contextMenuBuilder: nfEditMenu,
               controller: _ctrl,
               focusNode: _focus,
               onChanged: _changed,

@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neforum_core/neforum_core.dart' hide Visibility;
@@ -598,7 +599,7 @@ class _CardDesignerSheetState extends ConsumerState<CardDesignerSheet> {
                   ? 'Measured from WAV and AIFF files; a decorative wave for other formats.'
                   : measured
                       ? 'Measured from ${sound.fileName ?? 'the sound file'}.'
-                      : 'Decorative: NEFORUM measures WAV and AIFF files, and draws a wave shaped by this file for other formats.'),
+                      : 'Measured from WAV and AIFF files; a decorative wave for other formats.'),
       if (w.visible) ...[
         _label(context, 'Style'),
         _chips(CardWaveformStyle.values, w.style, (s) => s.label, (s) => set((x) => x.copyWith(style: s)), keyPrefix: 'card-waveform-style'),
@@ -860,8 +861,7 @@ class _CardDesignerSheetState extends ConsumerState<CardDesignerSheet> {
                 placeHandle: on && x.blocks.any((b) => b.role == CardBlockRole.handle),
               )),
           key: const Key('card-place-clear'),
-          subtitle: 'On: the words and the handle go where no picture or other text is (set by Top, Middle, Bottom and the handle\'s place in the text card editor). '
-              'Off: they stay where their place and offsets put them.',
+          subtitle: 'Moves the words and the handle to a place no picture or other text covers.',
         ),
       if (element >= -2) ...[
         _label(context, 'Place'),
@@ -1032,6 +1032,7 @@ class _BlockWordsFieldState extends State<_BlockWordsField> {
             onChanged: widget.onChanged,
             isDefault: true,
             child: TextField(
+              contextMenuBuilder: nfEditMenu,
               key: widget.fieldKey,
               controller: _words,
               minLines: 1,
@@ -1069,6 +1070,7 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: const Text('Save as preset'),
         content: TextField(
+          contextMenuBuilder: nfEditMenu,
           key: const Key('card-preset-name'),
           controller: _name,
           autofocus: true,

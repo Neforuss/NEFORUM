@@ -1,3 +1,4 @@
+import 'package:neforum_app/widgets/edit_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -392,6 +393,7 @@ class _TargetFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextField(
+    contextMenuBuilder: nfEditMenu,
         key: kTargetFilterKey,
         controller: controller,
         focusNode: focusNode,
@@ -461,8 +463,7 @@ class _ArtworkSwitch extends StatelessWidget {
 /// What the Adult rating does, here and in Settings > Artwork. Sites that
 /// refuse explicit work report an error, and one error holds up the whole
 /// post, so they have to be deselected.
-const String adultRatingDescription = 'Explicit. Sites that do not allow it, such as Cara and Dribbble, stop the post '
-    'until you deselect them.';
+const String adultRatingDescription = 'Explicit. Sites that do not allow it, such as Cara and Dribbble, stop the post.';
 
 /// Rating, "Made with AI" and "Ask not to train AI" of an artwork post.
 class _ArtworkOptions extends StatelessWidget {

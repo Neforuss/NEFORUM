@@ -916,8 +916,8 @@ void main() {
     });
 
     test('advice: not allowed does not say the sign-in expired', () {
-      expect(targetErrorAdvice(const PublishError.auth('expired')), contains('expired or was revoked'));
-      expect(targetErrorAdvice(const PublishError.auth('no rights', notAllowed: true)), isNot(contains('expired')));
+      expect(targetErrorAdvice(const PublishError.auth('expired')), contains('sign-in ended'));
+      expect(targetErrorAdvice(const PublishError.auth('no rights', notAllowed: true)), isNot(contains('sign-in ended')));
       expect(targetErrorAdvice(const PublishError.auth('no rights', notAllowed: true)), contains('does not allow this'));
       expect(targetErrorAdvice(const PublishError.auth('no rights', notAllowed: true)), isNot(contains('sign-in works')), reason: 'a bare 403 does not prove that');
     });
