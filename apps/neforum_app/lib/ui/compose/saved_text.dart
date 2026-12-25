@@ -11,6 +11,7 @@ import '../../state/saved_text.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/anchored_menu.dart';
 import '../../widgets/buttons.dart';
+import '../../widgets/edit_menu.dart';
 import 'emoji_insert.dart';
 
 /// Opens saved phrases, links and hashtag groups: a panel beside the button
@@ -316,7 +317,13 @@ class _SavedTextEditorState extends State<_SavedTextEditor> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(widget.initial == null ? 'Add saved text' : 'Edit saved text', style: context.text.titleMedium),
             const SizedBox(height: Space.md),
-            TextField(controller: _name, decoration: const InputDecoration(hintText: 'Name'), autofocus: true, onChanged: (_) => setState(() {})),
+            TextField(
+              contextMenuBuilder: nfEditMenu,
+              controller: _name,
+              decoration: const InputDecoration(hintText: 'Name'),
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+            ),
             const SizedBox(height: Space.md),
             SegmentedButton<SavedTextKind>(
               segments: const [
@@ -330,6 +337,7 @@ class _SavedTextEditorState extends State<_SavedTextEditor> {
             ),
             const SizedBox(height: Space.md),
             TextField(
+              contextMenuBuilder: nfEditMenu,
               controller: _text,
               minLines: 2,
               maxLines: 4,

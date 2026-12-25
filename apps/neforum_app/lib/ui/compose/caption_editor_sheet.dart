@@ -1,4 +1,4 @@
-import 'package:neforum_app/widgets/edit_menu.dart';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -16,6 +16,7 @@ import '../../state/composer.dart';
 import '../../state/providers.dart';
 import '../../state/settings.dart' show TextCardAlignment;
 import '../../theme/tokens.dart';
+import '../../widgets/edit_menu.dart';
 import '../../widgets/layout.dart' show showToast;
 import '../../widgets/selection_marks.dart' show swatchCheck;
 import 'emoji_insert.dart';
@@ -28,6 +29,21 @@ final photoEdgeColoursProvider = FutureProvider.autoDispose.family<EdgeColours?,
   final storage = ref.read(servicesProvider).storage;
   return edgeColoursOf(await storage.readMedia(key.$1), vertical: key.$2);
 });
+
+/// Pixels across to decode a photo of [aspect] at for a box of [size]: a
+/// 12-megapixel photo takes 48 MB decoded whole, for each network's preview.
+/// In steps, so a box that is still being sized does not decode it again and
+/// again. Null (whole) when the box or the photo's shape is not known.
+int? decodeWidthFor(BuildContext context, double? aspect, Size size, BoxFit fit) =>
+    previewDecodeWidth(size, aspect, fit, MediaQuery.devicePixelRatioOf(context));
+
+@visibleForTesting
+int? previewDecodeWidth(Size size, double? aspect, BoxFit fit, double pixelRatio) {
+  if (aspect == null || aspect <= 0 || !size.isFinite || size.isEmpty) return null;
+  final byHeight = size.height * aspect;
+  final across = fit == BoxFit.contain ? math.min(size.width, byHeight) : math.max(size.width, byHeight);
+  return math.max(1, (across * pixelRatio / 64).ceil()) * 64;
+}
 
 /// A network's whole frame with the caption in a block above the photo, the
 /// way [renderCaptionedPhoto] saves it: the room around the photo filled the
@@ -66,10 +82,12 @@ class CaptionBlockFrame extends ConsumerWidget {
       // The network's frame, also when the space it is shown in is not quite
       // that shape: the safe area is the network's, as the saved photo's.
       final safe = captionSafeArea(platformId, frameAspect ?? size.width / size.height);
-      final layout = CaptionBlockLayout.measure(text: text, style: style, font: font, frame: size, safe: safe, contentAspect: under, crop: crop);
-      final content = layout.content;
-      layout.dispose();
+      // Laid out at the size it is saved at, so the lines break alike.
       final u = size.width / 1080;
+      final saved = Size(1080, size.height / u);
+      final layout = CaptionBlockLayout.measure(text: text, style: style, font: font, frame: saved, safe: safe, contentAspect: under, crop: crop);
+      final content = Rect.fromLTRB(layout.content.left * u, layout.content.top * u, layout.content.right * u, layout.content.bottom * u);
+      layout.dispose();
       final Widget fill;
       if (photo == null) {
         fill = const DecoratedBox(
@@ -100,7 +118,9 @@ class CaptionBlockFrame extends ConsumerWidget {
         Positioned.fromRect(
           rect: content,
           child: photo != null
-              ? storage.image(photo!.path, fit: fit == PhotoFitMode.crop ? BoxFit.cover : BoxFit.contain)
+              ? storage.image(photo!.path,
+                  fit: crop ? BoxFit.cover : BoxFit.contain,
+                  cacheWidth: decodeWidthFor(context, photo!.aspectRatio, content.size, crop ? BoxFit.cover : BoxFit.contain))
               : contentAspect != null
                   // A video: where it plays, under the words.
                   ? ColoredBox(
@@ -109,7 +129,13 @@ class CaptionBlockFrame extends ConsumerWidget {
                     )
                   : const SizedBox.shrink(),
         ),
-        CustomPaint(painter: CaptionBlockPainter(text: text, font: font, style: style, safe: safe, contentAspect: under, crop: crop)),
+        FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox.fromSize(
+            size: saved,
+            child: CustomPaint(painter: CaptionBlockPainter(text: text, font: font, style: style, safe: safe, contentAspect: under, crop: crop)),
+          ),
+        ),
       ]);
     });
   }
@@ -147,7 +173,9 @@ class CaptionPhotoPreview extends ConsumerWidget {
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3F58), Color(0xFF7A6A8F)])),
           )
         else
-          storage.image(photo!.path, fit: BoxFit.cover),
+          LayoutBuilder(
+            builder: (context, c) => storage.image(photo!.path, fit: BoxFit.cover, cacheWidth: decodeWidthFor(context, photo!.aspectRatio, c.biggest, BoxFit.cover)),
+          ),
         CustomPaint(
           painter: CaptionOverlayPainter(text: text, font: style.font.resolve(platformId), style: style, safe: captionSafeArea(platformId, aspect)),
         ),
@@ -266,29 +294,7 @@ class _CaptionEditorSheetState extends ConsumerState<CaptionEditorSheet> {
           padding: const EdgeInsets.only(top: Space.lg, bottom: Space.sm),
           child: Text(text, style: context.text.titleSmall),
         );
-    Widget swatches(int selected, ValueChanged<int> onPick, {required String what}) => Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
-          for (final c in kCaptionColors)
-            Semantics(
-              button: true,
-              selected: c == selected,
-              label: '$what ${_colorName(c)}',
-              child: InkWell(
-                customBorder: Radii.circleBorder,
-                onTap: () => onPick(c),
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: Color(c),
-                    shape: Radii.circleShape,
-                    border: Border.all(color: c == selected ? nf.accent : nf.borderStrong, width: c == selected ? 3 : 1),
-                  ),
-                  // 1.4.3: not by the ring alone.
-                  child: c == selected ? swatchCheck(Color(c)) : null,
-                ),
-              ),
-            ),
-        ]);
+    Widget swatches(int selected, ValueChanged<int> onPick, {required String what}) => CaptionSwatches(selected: selected, onPick: onPick, what: what);
 
     final preview = ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 340, maxWidth: 260),
@@ -540,6 +546,65 @@ class _CaptionEditorSheetState extends ConsumerState<CaptionEditorSheet> {
           SizedBox(width: 56, child: Text(shown, textAlign: TextAlign.end, style: context.text.bodySmall)),
         ]),
       );
+
+}
+
+/// The colours of [kCaptionColors] to choose from, and [selected] when it is
+/// another one. [what] names the part they colour for screen readers; [onMore]
+/// adds a last button for any other colour.
+class CaptionSwatches extends StatelessWidget {
+  const CaptionSwatches({super.key, required this.selected, required this.onPick, required this.what, this.onMore});
+
+  final int selected;
+  final ValueChanged<int> onPick;
+  final String what;
+  final VoidCallback? onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final nf = context.nf;
+    return Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
+      for (final c in [...kCaptionColors, if (onMore != null && !kCaptionColors.contains(selected)) selected])
+        Semantics(
+          button: true,
+          selected: c == selected,
+          label: '$what ${_colorName(c)}',
+          child: InkWell(
+            customBorder: Radii.circleBorder,
+            onTap: () => onPick(c),
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: Color(c),
+                shape: Radii.circleShape,
+                border: Border.all(color: c == selected ? nf.accent : nf.borderStrong, width: c == selected ? 3 : 1),
+              ),
+              // 1.4.3: not by the ring alone.
+              child: c == selected ? swatchCheck(Color(c)) : null,
+            ),
+          ),
+        ),
+      if (onMore != null)
+        Tooltip(
+          message: 'Another colour',
+          child: Semantics(
+            button: true,
+            label: '$what another colour',
+            child: InkWell(
+              customBorder: Radii.circleBorder,
+              onTap: onMore,
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(shape: Radii.circleShape, border: Border.all(color: nf.borderStrong)),
+                child: Icon(Icons.add_rounded, size: 16, color: nf.textMuted),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
 
   static String _colorName(int argb) => switch (argb) {
         0xFFFFFFFF => 'white',

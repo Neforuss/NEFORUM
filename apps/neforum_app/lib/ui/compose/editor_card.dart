@@ -21,6 +21,7 @@ import 'document_import.dart';
 import 'emoji_insert.dart';
 import 'media_tray.dart';
 import 'paragraph_media_sheet.dart';
+import 'photo_editor.dart';
 import 'poll_sheet.dart';
 import 'rich_text.dart';
 import 'saved_text.dart';
@@ -262,6 +263,8 @@ class _EditorCardState extends ConsumerState<EditorCard> {
             padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, Space.sm),
             child: MediaTray(part: perPart ? 0 : null),
           ),
+        // 1.5: text on the photos.
+        EditPhotosButton(part: perPart ? 0 : null, padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.sm)),
         // 1.4.3: which paragraph refers to which photo or video.
         if (c.canLinkParagraphs || c.paragraphMedia.isNotEmpty)
           const Padding(
@@ -697,6 +700,7 @@ class _PartEditor extends ConsumerWidget {
         if (perPart && own.isNotEmpty) ...[
           const SizedBox(height: Space.sm),
           MediaTray(part: index),
+          EditPhotosButton(part: index, padding: const EdgeInsets.only(top: Space.sm)),
         ]
         // One tray for the post: the attachments that go with this part
         // (moved with the Part chip on each attachment in that tray).

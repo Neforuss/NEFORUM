@@ -8,7 +8,7 @@ import 'package:neforum_app/platform/storage.dart';
 import 'package:neforum_app/state/composer.dart';
 import 'package:neforum_app/state/providers.dart';
 import 'package:neforum_app/state/services.dart';
-import 'package:neforum_app/ui/compose/preview_card.dart';
+import 'package:neforum_app/ui/compose/caption_editor_sheet.dart';
 
 class _MemoryStorage implements AppStorage {
   final Map<String, Object> _json = {};
@@ -32,23 +32,28 @@ class _MemoryStorage implements AppStorage {
 
 void main() {
   group('previewDecodeWidth', () {
-    const box = BoxConstraints(maxWidth: 300, maxHeight: 400);
+    const box = Size(300, 400);
 
+    // Each is rounded up to a step of 64.
     test('covers the frame without going under its height', () {
-      // A 3:2 photo cut to a 300x400 frame is drawn 600 wide.
-      expect(previewDecodeWidth(box, 1.5, BoxFit.cover, 2), 1200);
-      // A tall one is drawn as wide as the frame.
-      expect(previewDecodeWidth(box, 0.5, BoxFit.cover, 2), 600);
+      // A 3:2 photo cut to a 300x400 frame is drawn 600 wide: 1200 pixels.
+      expect(previewDecodeWidth(box, 1.5, BoxFit.cover, 2), 1216);
+      // A tall one is drawn as wide as the frame: 600.
+      expect(previewDecodeWidth(box, 0.5, BoxFit.cover, 2), 640);
     });
 
     test('shown whole it needs only what fits', () {
-      expect(previewDecodeWidth(box, 1.5, BoxFit.contain, 2), 600);
-      expect(previewDecodeWidth(box, 0.5, BoxFit.contain, 2), 400);
+      expect(previewDecodeWidth(box, 1.5, BoxFit.contain, 2), 640);
+      expect(previewDecodeWidth(box, 0.5, BoxFit.contain, 2), 448);
+    });
+
+    test('a box still being sized keeps the same width', () {
+      expect(previewDecodeWidth(const Size(301, 400), 0.5, BoxFit.cover, 2), previewDecodeWidth(box, 0.5, BoxFit.cover, 2));
     });
 
     test('unknown shape or size: decoded whole', () {
       expect(previewDecodeWidth(box, null, BoxFit.cover, 2), isNull);
-      expect(previewDecodeWidth(const BoxConstraints(maxWidth: 300), 1, BoxFit.cover, 2), isNull);
+      expect(previewDecodeWidth(const Size(300, double.infinity), 1, BoxFit.cover, 2), isNull);
     });
   });
 

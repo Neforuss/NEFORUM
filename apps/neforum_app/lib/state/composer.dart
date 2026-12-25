@@ -14,6 +14,7 @@ import '../media/card_design.dart';
 import '../media/card_design_edits.dart' show designWithHandle;
 import '../media/card_renderer.dart' show designedCardDrawsEmphasis;
 import '../media/caption_style.dart';
+import '../media/photo_text.dart';
 import '../media/text_card.dart';
 import '../media/text_card_background.dart';
 import '../platform/notifications.dart';
@@ -946,6 +947,14 @@ class ComposerNotifier extends Notifier<ComposerState> {
   void setTextCardBranded(String platformId, bool branded) =>
       state = state.copyWith(textCardBranded: {...state.textCardBranded, platformId: branded});
   void setCaptionOnPhoto(String platformId, bool on) => state = state.copyWith(captionOnPhoto: {...state.captionOnPhoto, platformId: on});
+
+  /// 1.5: the text on photos (photo editor): [texts] by photo id (null takes
+  /// a photo's text away, a photo not listed keeps its own) and, when given,
+  /// the networks' choices ([ComposerState.captionOnPhoto]).
+  void setPhotoTexts(Map<String, PhotoText?> texts, {Map<String, bool>? networks}) => state = state.copyWith(
+        media: [for (final m in state.media) texts.containsKey(m.id) ? withPhotoText(m, texts[m.id]) : m],
+        captionOnPhoto: networks,
+      );
   void setPoll(PostPoll? poll) => state = poll == null ? state.copyWith(clearPoll: true) : state.copyWith(poll: poll);
   void setDifferentiate(bool on) => state = state.copyWith(differentiate: on);
   void setTextCardAlignment(TextCardAlignment a) => state = state.copyWith(textCardAlignment: a);
@@ -1690,7 +1699,15 @@ final composerPreviewsProvider = Provider<List<TargetPreview>>((ref) {
       issues.addAll(audio.notes);
     }
     final firstMedia = variant.media.firstOrNull;
-    if (captionOnPhotoFor(d.id, settings, c.captionOnPhoto) && firstMedia != null && firstMedia.kind == MediaKind.image && !firstMedia.isTextCard) {
+    // 1.5: text set in the photo editor, and where it was left off.
+    if (hasPhotoTexts(c.media)) {
+      final written = wordsOnPhotos(post, target, d, variant.media, captionStyle).length;
+      if (written > 0) {
+        issues.add(captionOnPhotoFor(d.id, settings, c.captionOnPhoto, edited: true)
+            ? ValidationIssue.info('media.caption_photo', 'Your text is written on ${written == 1 ? 'a photo' : '$written photos'} for ${d.name}', field: 'media')
+            : ValidationIssue.info('media.photo_text_off', '${d.name} gets the photos without their text: turn it on in Edit photos', field: 'media'));
+      }
+    } else if (captionOnPhotoFor(d.id, settings, c.captionOnPhoto) && firstMedia != null && firstMedia.kind == MediaKind.image && !firstMedia.isTextCard) {
       issues.add(ValidationIssue.info(
           'media.caption_photo',
           captionStyle.placement == CaptionPlacement.blockAbove
